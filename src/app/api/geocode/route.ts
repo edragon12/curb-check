@@ -1,11 +1,13 @@
 import { NextRequest } from "next/server";
-import { geocodeAustin } from "@/lib/geocode";
+import { parseCityId } from "@/cities";
+import { geocodeCity } from "@/lib/geocode";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q") ?? "";
+  const cityId = parseCityId(request.nextUrl.searchParams.get("city"));
   if (query.trim().length < 2) {
     return Response.json({ results: [] });
   }
@@ -14,7 +16,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const results = await geocodeAustin(query);
+    const results = await geocodeCity(query, cityId);
     return Response.json(
       { results },
       {

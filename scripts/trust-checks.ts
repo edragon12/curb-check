@@ -38,6 +38,19 @@ import {
   parsePhotonResults,
 } from "../src/lib/geocode";
 import { searchLocalDestinations } from "../src/lib/place-search";
+import { cityFromSearch, cityUrl, getCity, parseCityId } from "../src/cities";
+import { SEATTLE_CAMERAS, SEATTLE_CAMERA_IDS } from "../src/data/seattle-cameras";
+import { SEATTLE_DESTINATIONS } from "../src/data/seattle-destinations";
+import { SEATTLE_VISITOR_GARAGES } from "../src/data/seattle-garages";
+import { parseCameraId, snapshotUpstreamUrl } from "../src/lib/snapshot-cache";
+import {
+  formatOccupancyFreshness,
+  formatOccupancyRatio,
+  latestOccupancyByElement,
+  occupancyRatio,
+  parseOccupancyRow,
+  parseSdotPoint,
+} from "../src/lib/seattle-occupancy";
 import {
   chicagoDateRange,
   isBotUserAgent,
@@ -718,6 +731,92 @@ check("usage tracking sanitizes queries, visitor ids, and bot agents", () => {
   assert.equal(isBotUserAgent("Googlebot/2.1"), true);
   assert.equal(isBotUserAgent("HeadlessChrome/120.0"), true);
   assert.equal(isBotUserAgent(""), true);
+});
+
+check("city switcher defaults to Austin and accepts Seattle", () => {
+  assert.equal(parseCityId(null), "austin");
+  assert.equal(parseCityId("austin"), "austin");
+  assert.equal(parseCityId("seattle"), "seattle");
+  assert.equal(parseCityId("nyc"), "austin");
+  assert.equal(cityFromSearch(""), "austin");
+  assert.equal(cityFromSearch("?city=seattle"), "seattle");
+  assert.equal(cityUrl("seattle"), "?city=seattle");
+  assert.equal(cityUrl("austin", "?city=seattle"), "");
+  assert.equal(getCity("austin").cameras.length, 85);
+  assert.equal(getCity("seattle").beta, true);
+  assert.equal(getCity("seattle").timezone, "America/Los_Angeles");
+});
+
+check("Seattle camera ids stay separate from Austin numeric ids", () => {
+  assert.ok(SEATTLE_CAMERAS.length >= 100);
+  assert.equal(SEATTLE_CAMERA_IDS.has("564"), false);
+  assert.equal(parseCameraId("564"), "564");
+  const sample = SEATTLE_CAMERAS[0];
+  assert.ok(sample);
+  assert.equal(parseCameraId(sample.id), sample.id);
+  assert.equal(parseCameraId("sea-CMR-9999"), null);
+  assert.equal(parseCameraId("sea-CMR-T01"), "sea-CMR-T01");
+  assert.equal(SEATTLE_CAMERAS.every((camera) => parseCameraId(camera.id) === camera.id), true);
+  assert.match(snapshotUpstreamUrl(sample.id) ?? "", /^https:\/\/www\.seattle\.gov\/trafficcams\/images\//);
+  assert.match(snapshotUpstreamUrl("sea-CMR-T01") ?? "", /SDOT_Portable_1\.jpg$/);
+  assert.equal(snapshotUpstreamUrl("564"), "https://cctv.austinmobility.io/image/564.jpg");
+});
+
+check("Seattle occupancy parsing keeps the paid ratio and timestamp", () => {
+  const row = parseOccupancyRow({
+    occupancydatetime: "2026-12-26T19:59:00.000",
+    paidoccupancy: "2",
+    blockfacename: "E PIKE ST BETWEEN HARVARD AVE AND BROADWAY",
+    sideofstreet: "S",
+    sourceelementkey: "59958",
+    parkingtimelimitcategory: "120",
+    parkingspacecount: "4",
+    paidparkingarea: "Pike-Pine",
+    parkingcategory: "Paid Parking",
+    location: "POINT(-122.3214466 47.61400239)",
+  });
+  assert.ok(row);
+  assert.equal(row.paidOccupancy, 2);
+  assert.equal(row.spaceCount, 4);
+  assert.equal(occupancyRatio(row.paidOccupancy, row.spaceCount), 0.5);
+  assert.equal(formatOccupancyRatio(2, 4), "SDOT paid occupancy 2/4 (50%)");
+  assert.match(formatOccupancyFreshness(row.observedAt, Date.parse("2026-12-27T20:00:00Z")), /not a real-time curb count/);
+  assert.doesNotMatch(formatOccupancyFreshness(row.observedAt), /real-time occupancy|live occupancy/i);
+  const point = parseSdotPoint("POINT(-122.3214466 47.61400239)");
+  assert.equal(point?.lat, 47.61400239);
+  assert.equal(point?.lng, -122.3214466);
+  const latest = latestOccupancyByElement([
+    {
+      occupancydatetime: "2026-12-26T18:59:00.000",
+      paidoccupancy: "1",
+      blockfacename: "E PIKE ST BETWEEN HARVARD AVE AND BROADWAY",
+      sourceelementkey: "59958",
+      parkingspacecount: "4",
+      location: "POINT(-122.3214466 47.61400239)",
+    },
+    {
+      occupancydatetime: "2026-12-26T19:59:00.000",
+      paidoccupancy: "2",
+      blockfacename: "E PIKE ST BETWEEN HARVARD AVE AND BROADWAY",
+      sourceelementkey: "59958",
+      parkingspacecount: "4",
+      location: "POINT(-122.3214466 47.61400239)",
+    },
+  ]);
+  assert.equal(latest.length, 1);
+  assert.equal(latest[0]?.paidOccupancy, 2);
+});
+
+check("Seattle destination index and garage hours stay honest", () => {
+  assert.ok(SEATTLE_DESTINATIONS.some((destination) => destination.name === "Pike Place Market"));
+  assert.ok(SEATTLE_DESTINATIONS.some((destination) => destination.name === "Space Needle"));
+  assert.equal(searchLocalDestinations("pike place", 6, SEATTLE_DESTINATIONS)[0]?.name, "Pike Place Market");
+  assert.equal(searchLocalDestinations("needle", 6, SEATTLE_DESTINATIONS)[0]?.name, "Space Needle");
+  assert.ok(SEATTLE_VISITOR_GARAGES.length >= 5);
+  for (const garage of SEATTLE_VISITOR_GARAGES) {
+    assert.match(garage.hours, /unverified/i);
+    assert.ok(Number.isFinite(garage.entranceLat) && Number.isFinite(garage.entranceLng), garage.id);
+  }
 });
 
 check("stats rollup counts Chicago days, unique visitors, searches, and core cameras", () => {

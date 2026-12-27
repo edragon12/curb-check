@@ -1,15 +1,18 @@
 # Curb Check
 
-Map-first street parking for downtown Austin and South Congress. Search a destination, check the curb cameras, and see whether a block still fits the stay you planned.
+Map-first street parking for downtown Austin, with a Seattle Beta city switcher. Search a destination, check the curb cameras, and see whether a block still fits the stay you planned.
 
 **Live app:** [https://curb-check.apps.grok.bot](https://curb-check.apps.grok.bot)
 
-Curb Check opens on the map. The default view shows audited City of Austin traffic cameras with a usable or partial curb view, including South Congress and West 6th. Pick a destination to get ranked blocks, routed walk times, Park ATX zone codes, and a public garage fallback if the curb does not work out.
+Curb Check opens on the Austin map. The default view shows audited City of Austin traffic cameras with a usable or partial curb view, including South Congress and West 6th. Pick a destination to get ranked blocks, routed walk times, Park ATX zone codes, and a public garage fallback if the curb does not work out.
+
+Use the city switcher, or open `?city=seattle`, for Seattle Beta. Seattle street camera views are not yet street-verified. SDOT paid-occupancy ratios are published snapshots with a timestamp and age, not real-time curb counts.
 
 ## Features
 
 - Map-first downtown Austin, South Congress, and West 6th parking
-- City of Austin public traffic camera snapshots, cached and labeled with feed freshness
+- Seattle Beta for Downtown, Belltown, Pioneer Square, South Lake Union, and Capitol Hill
+- City of Austin and SDOT public traffic camera snapshots, cached and labeled with feed freshness
 - Stay checker for arrival time, duration, mapped curb rules, and meter hours
 - Park ATX zone codes matched to the curb segment, with a copy action
 - Routed walking times from the destination to each recommended block
@@ -26,6 +29,11 @@ Camera visibility, expected demand, and driver check-ins are shown separately. N
   - Traffic Cameras [`b4k4-adkb`](https://data.austintexas.gov/d/b4k4-adkb)
   - Parking Zones [`2342-grqa`](https://data.austintexas.gov/d/2342-grqa)
   - Parking Spaces [`4px2-4fv9`](https://data.austintexas.gov/d/4px2-4fv9)
+- City of Seattle / SDOT, public data:
+  - Street cameras from the [SDOT Traveler Information Map](https://web.seattle.gov/travelers/), with snapshots at `seattle.gov/trafficcams/images`
+  - Camera inventory cross-check from [SDOT Traffic Cameras](https://services.arcgis.com/ZOyb2t4B0UYuYNYH/ArcGIS/rest/services/SDOT_Traffic_Cameras/FeatureServer/0)
+  - Paid Parking (Last 48 Hours) [`jzyn-cn4n`](https://cos-data.seattle.gov/Transportation/Paid-Parking-Last-48-Hours-/jzyn-cn4n)
+  - Paid Area Curb Spaces from the City of Seattle ArcGIS open data service
 - Walking routes from [OSRM](https://project-osrm.org/)
 - Map tiles from [OpenFreeMap](https://openfreemap.org/) and © OpenStreetMap contributors
 - Destination search from [Photon](https://photon.komoot.io/), with Nominatim as a fallback
@@ -60,14 +68,16 @@ npm run build
 
 Useful routes:
 
-- `/api/cameras/564/snapshot` — cached JPEG proxy for an audited camera
-- `/api/curb` — parking zones and spaces for downtown, South Congress, and West 6th
+- `/api/cameras/564/snapshot` — cached JPEG proxy for an audited Austin camera
+- `/api/cameras/sea-CMR-0191/snapshot` — cached JPEG proxy for a Seattle SDOT street camera
+- `/api/curb` — parking zones and spaces for downtown Austin, South Congress, and West 6th
+- `/api/curb?city=seattle` — SDOT paid curb spaces and paid-occupancy snapshots for core Seattle neighborhoods
 - `/api/history?cameraId=564` — aggregate check-in, parked, and accuracy history
 - `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins
 
 ## Contributing
 
-Issues and pull requests are welcome. A useful next step is adding another city that publishes open traffic cameras and curb rules, such as Seattle or New York City. Keep new city data public, attributed, and honest about what the cameras can and cannot show.
+Issues and pull requests are welcome. A useful next step is adding another city that publishes open traffic cameras and curb rules, such as New York City. Keep new city data public, attributed, and honest about what the cameras can and cannot show.
 
 Please do not add secrets, private datasets, or tracking that stores IP addresses or personal contact details.
 
@@ -75,4 +85,4 @@ Please do not add secrets, private datasets, or tracking that stores IP addresse
 
 [MIT](LICENSE) © 2026 Ellis Dragon
 
-City of Austin source data remains public domain. Map, routing, and search services keep their own terms.
+City of Austin source data remains public domain. Seattle camera, occupancy, and curb-space data are City of Seattle / SDOT public data. Map, routing, and search services keep their own terms.

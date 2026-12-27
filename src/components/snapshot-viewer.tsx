@@ -15,6 +15,7 @@ type SnapshotViewerProps = {
   cameraName: string;
   freshnessLabel: string;
   fetchedAtLabel: string | null;
+  loadingLabel?: string;
   refreshing: boolean;
   error: boolean;
   curbBadge: string;
@@ -55,6 +56,7 @@ export function SnapshotViewer({
   cameraName,
   freshnessLabel,
   fetchedAtLabel,
+  loadingLabel = "Loading cached City of Austin snapshot…",
   refreshing,
   error,
   curbBadge,
@@ -337,7 +339,7 @@ export function SnapshotViewer({
             {fetchedAtLabel ? (
               <>
                 <br />
-                {fetchedAtLabel} CT
+                {fetchedAtLabel}
               </>
             ) : null}
           </p>
@@ -399,7 +401,7 @@ export function SnapshotViewer({
           <div className="snapshot-viewer-empty">
             {error
               ? "This camera is slow or offline. Try refresh in a moment."
-              : "Loading cached City of Austin snapshot…"}
+              : loadingLabel}
           </div>
         )}
       </div>

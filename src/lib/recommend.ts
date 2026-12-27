@@ -91,8 +91,9 @@ function chooseBackup(
   origin: { lat: number; lng: number },
   arrival: Date,
   departure: Date,
+  garages: VisitorGarage[] = VISITOR_GARAGES,
 ): (GarageBackup & { title: string }) | null {
-  const scored = VISITOR_GARAGES.map((garage) => {
+  const scored = garages.map((garage) => {
     const entrance = garageEntrance(garage);
     const meters = haversineMeters(origin.lat, origin.lng, entrance.lat, entrance.lng);
     const fit = garageVisitFit(garage, arrival, departure);
@@ -124,6 +125,9 @@ export function recommendBlocks(options: {
   reports: Record<string, CameraReportSummary>;
   stay: StayChoice;
   now?: Date;
+  cameras?: Camera[];
+  garages?: VisitorGarage[];
+  unverifiedCurb?: boolean;
 }): {
   blocks: BlockRecommendation[];
   backup: VisitorGarage | null;
@@ -133,8 +137,10 @@ export function recommendBlocks(options: {
   emptyReason: string | null;
 } {
   const now = options.now ?? new Date();
-  const scored = CURB_CAMERA_IDS.map((id) => CAMERA_BY_ID[id])
-    .filter((camera): camera is Camera => Boolean(camera))
+  const cameraPool = options.cameras?.length
+    ? options.cameras
+    : CURB_CAMERA_IDS.map((id) => CAMERA_BY_ID[id]).filter((camera): camera is Camera => Boolean(camera));
+  const scored = cameraPool
     .map((camera) => {
       const meters = haversineMeters(options.origin.lat, options.origin.lng, camera.lat, camera.lng);
       const nearby = nearbyCurbCounts(camera.lat, camera.lng, options.spaces, options.zones, camera.id);
@@ -144,17 +150,27 @@ export function recommendBlocks(options: {
         restrictedSpaces: nearby.restrictedSpaces,
         fromLive: nearby.fromLive,
       });
-      const stay = evaluateStay({
-        cameraId: camera.id,
-        lat: camera.lat,
-        lng: camera.lng,
-        zones: options.zones,
-        choice: options.stay,
-        now,
-      });
+      const stay = options.unverifiedCurb
+        ? {
+            kind: "unknown" as const,
+            badge: "Unverified",
+            detail: "Seattle curb views are not street-verified. Check posted signs.",
+            costLabel: null,
+            zoneName: null,
+          }
+        : evaluateStay({
+            cameraId: camera.id,
+            lat: camera.lat,
+            lng: camera.lng,
+            zones: options.zones,
+            choice: options.stay,
+            now,
+          });
       const report = options.reports[camera.id] ?? null;
-      const dest = curbDirectionsTarget(camera.id, camera.lat, camera.lng, options.zones, stay.zoneName);
-      const visibilityBoost = ratingOf(camera.id) === "Usable curb view" ? 10 : 4;
+      const dest = options.unverifiedCurb
+        ? { lat: camera.lat, lng: camera.lng, blockName: camera.name }
+        : curbDirectionsTarget(camera.id, camera.lat, camera.lng, options.zones, stay.zoneName);
+      const visibilityBoost = options.unverifiedCurb ? 4 : ratingOf(camera.id) === "Usable curb view" ? 10 : 4;
       const score =
         visibilityBoost +
         stayScore(stay) +
@@ -178,7 +194,7 @@ export function recommendBlocks(options: {
     blockLabel: blockDescription(item.camera.id, item.camera.name),
     meters: item.meters,
     demand: item.demand,
-    visibility: ratingOf(item.camera.id),
+    visibility: options.unverifiedCurb ? "Not street-verified" : ratingOf(item.camera.id),
     stay: item.stay,
     report: item.report,
     destLat: item.dest.lat,
@@ -188,7 +204,7 @@ export function recommendBlocks(options: {
 
   const arrival = arrivalDate(options.stay, now);
   const departure = new Date(arrival.getTime() + stayDurationMinutes(options.stay, now) * 60000);
-  const backup = chooseBackup(options.origin, arrival, departure);
+  const backup = chooseBackup(options.origin, arrival, departure, options.garages ?? VISITOR_GARAGES);
   const nearbyConflicts = nearby.filter((item) => item.stay.kind === "conflict").map((item) => item.stay.detail);
 
   return {
@@ -197,6 +213,11 @@ export function recommendBlocks(options: {
     backupMeters: backup?.meters ?? null,
     backupHoursNote: backup?.hoursNote ?? null,
     backupTitle: backup?.title ?? null,
-    emptyReason: blocks.length === 0 ? emptyCurbReason(options.stay, now, nearbyConflicts) : null,
+    emptyReason:
+      blocks.length === 0
+        ? options.unverifiedCurb
+          ? "No nearby Seattle street cameras are mapped for this destination."
+          : emptyCurbReason(options.stay, now, nearbyConflicts)
+        : null,
   };
 }

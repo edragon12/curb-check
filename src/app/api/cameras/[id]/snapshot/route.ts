@@ -12,7 +12,7 @@ export async function GET(
   const cameraId = parseCameraId(id);
   if (!cameraId) {
     return Response.json(
-      { error: "Unknown camera", detail: "Camera id must be a downtown Austin camera in the allowlist." },
+      { error: "Unknown camera", detail: "Camera id must be an Austin or Seattle camera in the allowlist." },
       { status: 400 },
     );
   }
@@ -38,7 +38,9 @@ export async function GET(
       {
         error: "Snapshot unavailable",
         cameraId,
-        detail: "This City of Austin camera is slow, offline, or returned no image.",
+        detail: cameraId.startsWith("sea-")
+          ? "This SDOT camera is slow, offline, or returned no image."
+          : "This City of Austin camera is slow, offline, or returned no image.",
       },
       {
         status: 504,

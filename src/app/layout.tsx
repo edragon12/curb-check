@@ -13,9 +13,9 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Curb Check · Downtown Austin parking",
+  title: "Curb Check · Austin and Seattle street parking",
   description:
-    "Find downtown Austin street parking with City of Austin traffic cameras, curb rules, and garage fallback.",
+    "Find street parking with public traffic cameras, curb data, and garage fallback in Austin and Seattle Beta.",
 };
 
 export const viewport: Viewport = {

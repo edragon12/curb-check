@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
-import { CAMERA_IDS } from "@/data/cameras";
-import { VISITOR_GARAGE_BY_ID } from "@/data/visitor-garages";
+import { isKnownCameraId, isKnownVisitorGarageId } from "@/cities";
 import { GARAGES } from "@/data/garages";
 import { sanitizeBlockLabel, sanitizeCurbSide } from "@/lib/reports";
 import { recordOutcome } from "@/lib/reports-store";
@@ -35,9 +34,9 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "kind must be parked or feedback" }, { status: 400 });
   }
 
-  const cameraId = typeof input.cameraId === "string" && CAMERA_IDS.has(input.cameraId) ? input.cameraId : null;
+  const cameraId = typeof input.cameraId === "string" && isKnownCameraId(input.cameraId) ? input.cameraId : null;
   const garageId =
-    typeof input.garageId === "string" && (VISITOR_GARAGE_BY_ID[input.garageId] || APP_IDS.has(input.garageId))
+    typeof input.garageId === "string" && (isKnownVisitorGarageId(input.garageId) || APP_IDS.has(input.garageId))
       ? input.garageId
       : null;
   if (!cameraId && !garageId) {

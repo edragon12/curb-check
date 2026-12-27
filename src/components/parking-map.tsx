@@ -43,6 +43,8 @@ type ParkingMapProps = {
   reports: Record<string, CameraReportSummary>;
   mapStyle: MapStyle;
   flyTo: { lat: number; lng: number; zoom?: number; mode?: "atLeast" | "exact" } | null;
+  initialCenter?: { lat: number; lng: number };
+  initialZoom?: number;
   destination: { lat: number; lng: number; name: string } | null;
   userLocation: { lat: number; lng: number } | null;
   parkedPin: { lat: number; lng: number } | null;
@@ -336,6 +338,8 @@ export function ParkingMap({
   reports,
   mapStyle,
   flyTo,
+  initialCenter,
+  initialZoom,
   destination,
   userLocation,
   parkedPin,
@@ -355,6 +359,8 @@ export function ParkingMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
   const initialStyleRef = useRef(mapStyle);
+  const initialCenterRef = useRef(initialCenter ?? DOWNTOWN_CENTER);
+  const initialZoomRef = useRef(initialZoom ?? DOWNTOWN_ZOOM);
   const markersRef = useRef<Marker[]>([]);
   const zonesRef = useRef(zones);
   const spacesRef = useRef(spaces);
@@ -392,8 +398,8 @@ export function ParkingMap({
     const map = new Map({
       container: containerRef.current,
       style: styleFor(initialStyleRef.current),
-      center: [DOWNTOWN_CENTER.lng, DOWNTOWN_CENTER.lat],
-      zoom: DOWNTOWN_ZOOM,
+      center: [initialCenterRef.current.lng, initialCenterRef.current.lat],
+      zoom: initialZoomRef.current,
       minZoom: 13,
       maxZoom: 20,
       attributionControl: { compact: true },

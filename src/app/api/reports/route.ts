@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { parseCameraId } from "@/lib/snapshot-cache";
 import { isReportStatus, sanitizeBlockLabel, sanitizeCurbSide, sanitizeNote } from "@/lib/reports";
 import { curbReportLabel, curbSideCode } from "@/lib/curb-side";
-import { CAMERA_BY_ID } from "@/data/cameras";
+import { getCity, cameraCityId } from "@/cities";
 import { clientKeyFromRequest, listReports, upsertReport } from "@/lib/reports-store";
 
 export const runtime = "nodejs";
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   const cameraId = parseCameraId(String(input.cameraId ?? ""));
   if (!cameraId) {
     return Response.json(
-      { error: "Unknown camera", detail: "Camera id must be a downtown Austin camera in the allowlist." },
+      { error: "Unknown camera", detail: "Camera id must be an Austin or Seattle camera in the allowlist." },
       { status: 400 },
     );
   }
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const camera = CAMERA_BY_ID[cameraId];
+  const camera = getCity(cameraCityId(cameraId)).cameraById[cameraId];
   const result = await upsertReport({
     cameraId,
     status: input.status,

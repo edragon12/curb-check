@@ -1,4 +1,5 @@
 import { CAMERA_IDS } from "@/data/cameras";
+import { SEATTLE_CAMERA_BY_ID, SEATTLE_CAMERA_IDS } from "@/data/seattle-cameras";
 
 const TTL_MS = 4.5 * 60 * 1000;
 const MIN_REFRESH_MS = 45 * 1000;
@@ -39,9 +40,16 @@ function store(): CacheStore {
 }
 
 export function parseCameraId(raw: string): string | null {
-  if (!/^\d{1,6}$/.test(raw)) return null;
-  if (!CAMERA_IDS.has(raw)) return null;
-  return raw;
+  if (/^\d{1,6}$/.test(raw) && CAMERA_IDS.has(raw)) return raw;
+  if (/^sea-CMR-(?:\d{4}|T\d{2})$/.test(raw) && SEATTLE_CAMERA_IDS.has(raw)) return raw;
+  return null;
+}
+
+export function snapshotUpstreamUrl(cameraId: string): string | null {
+  if (CAMERA_IDS.has(cameraId)) return `${UPSTREAM_ORIGIN}/image/${cameraId}.jpg`;
+  const seattle = SEATTLE_CAMERA_BY_ID[cameraId];
+  if (!seattle) return null;
+  return `https://www.seattle.gov/trafficcams/images/${seattle.imageFile}`;
 }
 
 function isJpeg(bytes: Buffer): boolean {
@@ -49,15 +57,17 @@ function isJpeg(bytes: Buffer): boolean {
 }
 
 async function fetchUpstream(cameraId: string): Promise<CacheEntry> {
-  const url = `${UPSTREAM_ORIGIN}/image/${cameraId}.jpg`;
+  const url = snapshotUpstreamUrl(cameraId);
+  if (!url) throw new Error(`Camera ${cameraId} is not in the allowlist`);
+  const seattle = SEATTLE_CAMERA_IDS.has(cameraId);
   const response = await fetch(url, {
     method: "GET",
-    redirect: "error",
+    redirect: seattle ? "follow" : "error",
     cache: "no-store",
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     headers: {
       Accept: "image/jpeg,image/*;q=0.8",
-      "User-Agent": "AustinCurbPrototype/1.0 (cached snapshot proxy)",
+      "User-Agent": "CurbCheck/1.0 (cached snapshot proxy)",
     },
   });
 
@@ -69,6 +79,9 @@ async function fetchUpstream(cameraId: string): Promise<CacheEntry> {
   const buffer = Buffer.from(await response.arrayBuffer());
   if (buffer.byteLength === 0 || buffer.byteLength > MAX_BYTES) {
     throw new Error(`Camera ${cameraId} returned an unusable snapshot`);
+  }
+  if (seattle && !isJpeg(buffer)) {
+    throw new Error(`Camera ${cameraId} did not return a JPEG snapshot`);
   }
   if (!isJpeg(buffer) && !contentType.includes("image")) {
     throw new Error(`Camera ${cameraId} did not return an image`);

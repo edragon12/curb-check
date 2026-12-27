@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CAMERA_BY_ID, CAMERAS, type Camera } from "@/data/cameras";
+import {
+  CITY_OPTIONS,
+  cityFromSearch,
+  cityUrl,
+  getCity,
+  type CityId,
+} from "@/cities";
+import { type Camera } from "@/data/cameras";
+import { SEATTLE_CAMERA_BY_ID } from "@/data/seattle-cameras";
 import {
   CORE_USABLE_CAMERA_IDS,
   CURB_CAMERA_IDS,
@@ -15,7 +23,7 @@ import {
 } from "@/data/audit";
 import { FALLBACK_ZONE_TYPES } from "@/data/fallback-zones";
 import { GARAGES, type Garage } from "@/data/garages";
-import { VISITOR_GARAGES, type VisitorGarage } from "@/data/visitor-garages";
+import { type VisitorGarage } from "@/data/visitor-garages";
 import { ParkingMap, type MapGarage } from "@/components/parking-map";
 import {
   MAP_STYLE_OPTIONS,
@@ -44,11 +52,8 @@ import {
   type CurbZone,
 } from "@/lib/curb";
 import {
-  DOWNTOWN_CENTER,
   formatStraightLine,
   haversineMeters,
-  inCurbBox,
-  nearAustin,
   polylineMidpoint,
   prettyName,
 } from "@/lib/geo";
@@ -101,11 +106,28 @@ type SelectedGarage =
   | { kind: "visitor"; garage: VisitorGarage }
   | { kind: "app"; garage: Garage };
 
-const FILTERS: { id: CameraFilter; label: string }[] = [
-  { id: "curb", label: `Curb Cameras (${CURB_CAMERA_IDS.length})` },
-  { id: "usable", label: `Usable (${USABLE_CAMERA_IDS.length})` },
-  { id: "all", label: `All Cameras (${CAMERAS.length})` },
-];
+function cameraFilters(cityId: CityId, cameraCount: number): { id: CameraFilter; label: string }[] {
+  if (cityId === "seattle") {
+    return [{ id: "all", label: `Street cameras (${cameraCount})` }];
+  }
+  return [
+    { id: "curb", label: `Curb Cameras (${CURB_CAMERA_IDS.length})` },
+    { id: "usable", label: `Usable (${USABLE_CAMERA_IDS.length})` },
+    { id: "all", label: `All Cameras (${cameraCount})` },
+  ];
+}
+
+function inCityBox(
+  lat: number,
+  lng: number,
+  box: { south: number; north: number; west: number; east: number },
+): boolean {
+  return lat >= box.south && lat <= box.north && lng >= box.west && lng <= box.east;
+}
+
+function nearCity(lat: number, lng: number, city: { center: { lat: number; lng: number }; radiusM: number }): boolean {
+  return haversineMeters(lat, lng, city.center.lat, city.center.lng) <= city.radiusM;
+}
 
 const ARRIVAL_DAYS: { id: ArrivalDay; label: string }[] = [
   { id: "today", label: "Today" },
@@ -184,9 +206,22 @@ function plannedGarageFit(garage: VisitorGarage, stay: StayChoice, now: Date) {
 }
 
 export function ParkingApp() {
-  const [filter, setFilter] = useState<CameraFilter>("curb");
+  const [cityId, setCityId] = useState<CityId>(() =>
+    typeof window === "undefined" ? "austin" : cityFromSearch(window.location.search),
+  );
+  const city = getCity(cityId);
+  const cityCameras = city.cameras;
+  const cityCameraById = city.cameraById;
+  const visitorGarages = city.visitorGarages;
+  const filters = cameraFilters(cityId, cityCameras.length);
+  const [filter, setFilter] = useState<CameraFilter>(() =>
+    typeof window === "undefined" ? "curb" : getCity(cityFromSearch(window.location.search)).defaultFilter,
+  );
   const [query, setQuery] = useState("");
-  const [showCurbs, setShowCurbs] = useState(false);
+  const [compactSearch, setCompactSearch] = useState(false);
+  const [showCurbs, setShowCurbs] = useState(() =>
+    typeof window !== "undefined" && cityFromSearch(window.location.search) === "seattle",
+  );
   const [showGarages, setShowGarages] = useState(false);
   const [showAppGarages, setShowAppGarages] = useState(false);
   const [garageDrawer, setGarageDrawer] = useState(false);
@@ -208,9 +243,9 @@ export function ParkingApp() {
   const [inspect, setInspect] = useState<InspectTarget>(null);
   const [curb, setCurb] = useState<CurbPayload | null>(null);
   const [curbError, setCurbError] = useState<string | null>(null);
-  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>({
-    lat: DOWNTOWN_CENTER.lat,
-    lng: DOWNTOWN_CENTER.lng,
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>(() => {
+    const start = typeof window === "undefined" ? getCity("austin") : getCity(cityFromSearch(window.location.search));
+    return { lat: start.center.lat, lng: start.center.lng };
   });
   const [flyTo, setFlyTo] = useState<{
     lat: number;
@@ -255,12 +290,13 @@ export function ParkingApp() {
   const [feedbackFor, setFeedbackFor] = useState<ParkedSpot | null>(null);
 
   const visibleCameras = useMemo(() => {
-    if (filter === "curb") return CAMERAS.filter((camera) => CURB_CAMERA_IDS.includes(camera.id));
-    if (filter === "usable") return CAMERAS.filter((camera) => USABLE_CAMERA_IDS.includes(camera.id));
-    return CAMERAS;
-  }, [filter]);
+    if (cityId === "seattle") return cityCameras;
+    if (filter === "curb") return cityCameras.filter((camera) => CURB_CAMERA_IDS.includes(camera.id));
+    if (filter === "usable") return cityCameras.filter((camera) => USABLE_CAMERA_IDS.includes(camera.id));
+    return cityCameras;
+  }, [filter, cityId, cityCameras]);
 
-  const selectedCamera = selectedCameraId ? CAMERA_BY_ID[selectedCameraId] : undefined;
+  const selectedCamera = selectedCameraId ? cityCameraById[selectedCameraId] : undefined;
   const mapCameras = useMemo(() => {
     if (!selectedCamera) return visibleCameras;
     if (visibleCameras.some((camera) => camera.id === selectedCamera.id)) return visibleCameras;
@@ -269,23 +305,23 @@ export function ParkingApp() {
 
   const selectedGarage: SelectedGarage | undefined = useMemo(() => {
     if (!selectedGarageId) return undefined;
-    const visitor = VISITOR_GARAGES.find((garage) => garage.id === selectedGarageId);
+    const visitor = visitorGarages.find((garage) => garage.id === selectedGarageId);
     if (visitor) return { kind: "visitor", garage: visitor };
     if (selectedGarageId.startsWith("app-")) {
       const app = GARAGES.find((garage) => `app-${garage.id}` === selectedGarageId);
       if (app) return { kind: "app", garage: app };
     }
     return undefined;
-  }, [selectedGarageId]);
+  }, [selectedGarageId, visitorGarages]);
 
   const mapGarages: MapGarage[] = useMemo(() => {
-    const visitor = VISITOR_GARAGES.map((garage) => ({
+    const visitor = visitorGarages.map((garage) => ({
       id: garage.id,
       name: garage.name,
       lat: garage.entranceLat,
       lng: garage.entranceLng,
     }));
-    if (!showAppGarages) return visitor;
+    if (!showAppGarages || !city.features.appGarages) return visitor;
     return [
       ...visitor,
       ...GARAGES.map((garage) => ({
@@ -295,7 +331,7 @@ export function ParkingApp() {
         lng: garage.lng,
       })),
     ];
-  }, [showAppGarages]);
+  }, [showAppGarages, visitorGarages, city.features.appGarages]);
 
   const anchor = useMemo(() => {
     if (destination) return { lat: destination.lat, lng: destination.lng, name: destination.name };
@@ -306,7 +342,7 @@ export function ParkingApp() {
   const searchHits = useMemo(() => {
     const needle = query.trim();
     if (needle.length < 2) return { cameras: [], visitor: [], app: [] };
-    const cameras = CAMERAS.map((camera) => ({
+    const cameras = cityCameras.map((camera) => ({
       camera,
       score: matchSearchScore(needle, [camera.id, camera.name, prettyName(camera.name)]),
       meters: anchor ? haversineMeters(anchor.lat, anchor.lng, camera.lat, camera.lng) : null,
@@ -314,7 +350,7 @@ export function ParkingApp() {
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || (a.meters ?? 0) - (b.meters ?? 0))
       .slice(0, 6);
-    const visitor = VISITOR_GARAGES.map((garage) => ({
+    const visitor = visitorGarages.map((garage) => ({
       garage,
       score: matchSearchScore(needle, [garage.name, garage.addr, garage.entrance]),
       meters: anchor ? haversineMeters(anchor.lat, anchor.lng, garage.entranceLat, garage.entranceLng) : null,
@@ -322,7 +358,7 @@ export function ParkingApp() {
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score || (a.meters ?? 0) - (b.meters ?? 0))
       .slice(0, 4);
-    const app = showAppGarages
+    const app = showAppGarages && city.features.appGarages
       ? GARAGES.map((garage) => ({
           garage,
           score: matchSearchScore(needle, [garage.name, garage.addr]),
@@ -333,9 +369,9 @@ export function ParkingApp() {
           .slice(0, 3)
       : [];
     return { cameras, visitor, app };
-  }, [query, anchor, showAppGarages]);
+  }, [query, anchor, showAppGarages, cityCameras, visitorGarages, city.features.appGarages]);
 
-  const localPlaces = useMemo(() => searchLocalDestinations(query), [query]);
+  const localPlaces = useMemo(() => searchLocalDestinations(query, 6, city.destinations), [query, city.destinations]);
   const remotePlaces = useMemo(() => {
     const needle = query.trim();
     if (needle.length < 2) return [];
@@ -353,13 +389,13 @@ export function ParkingApp() {
 
   const sortedVisitorGarages = useMemo(() => {
     const origin = anchor ?? mapCenter;
-    return [...VISITOR_GARAGES]
+    return [...visitorGarages]
       .map((garage) => ({
         garage,
         meters: haversineMeters(origin.lat, origin.lng, garage.entranceLat, garage.entranceLng),
       }))
       .sort((a, b) => a.meters - b.meters);
-  }, [anchor, mapCenter]);
+  }, [anchor, mapCenter, visitorGarages]);
 
   const sortedAppGarages = useMemo(() => {
     const origin = anchor ?? mapCenter;
@@ -380,8 +416,11 @@ export function ParkingApp() {
       reports: sideAwareReports(reports, reportSides),
       stay,
       now: new Date(nowTick),
+      cameras: city.features.auditedCameras ? undefined : cityCameras,
+      garages: visitorGarages,
+      unverifiedCurb: !city.features.austinStayRules,
     });
-  }, [anchor, curb, reports, reportSides, stay, nowTick]);
+  }, [anchor, curb, reports, reportSides, stay, nowTick, city, cityCameras, visitorGarages]);
 
   const cameraDemand = selectedCamera
     ? expectedDemand({
@@ -396,26 +435,56 @@ export function ParkingApp() {
       })
     : null;
 
+  const nearestSeattleZone = useMemo(() => {
+    if (!selectedCamera || city.features.austinStayRules) return null;
+    let best: CurbZone | null = null;
+    let bestMeters = Number.POSITIVE_INFINITY;
+    for (const zone of curb?.zones ?? []) {
+      const point = polylineMidpoint(zone.coordinates) ?? zonePoint(zone.coordinates);
+      if (!point) continue;
+      const meters = haversineMeters(selectedCamera.lat, selectedCamera.lng, point.lat, point.lng);
+      if (meters < bestMeters) {
+        best = zone;
+        bestMeters = meters;
+      }
+    }
+    return bestMeters <= 180 ? best : null;
+  }, [selectedCamera, city.features.austinStayRules, curb]);
+
   const cameraStay = selectedCamera
-    ? evaluateStay({
-        cameraId: selectedCamera.id,
-        lat: selectedCamera.lat,
-        lng: selectedCamera.lng,
-        zones: curb?.zones ?? [],
-        choice: stay,
-        now: new Date(nowTick),
-      })
+    ? city.features.austinStayRules
+      ? evaluateStay({
+          cameraId: selectedCamera.id,
+          lat: selectedCamera.lat,
+          lng: selectedCamera.lng,
+          zones: curb?.zones ?? [],
+          choice: stay,
+          now: new Date(nowTick),
+        })
+      : {
+          kind: "unknown" as const,
+          badge: "Unverified",
+          detail: nearestSeattleZone
+            ? `${nearestSeattleZone.restrictions}. ${nearestSeattleZone.description}`
+            : "Seattle curb views are not street-verified. Check posted signs.",
+          costLabel: nearestSeattleZone ? `Time limit ${nearestSeattleZone.timeLimit}` : null,
+          zoneName: nearestSeattleZone?.blockName ?? null,
+        }
     : null;
 
-  const cameraDest = selectedCamera
-    ? curbDirectionsTarget(
-        selectedCamera.id,
-        selectedCamera.lat,
-        selectedCamera.lng,
-        curb?.zones ?? [],
-        cameraStay?.zoneName,
-      )
-    : null;
+  const cameraDest = useMemo(() => {
+    if (!selectedCamera) return null;
+    if (!city.features.austinStayRules) {
+      return { lat: selectedCamera.lat, lng: selectedCamera.lng, blockName: selectedCamera.name };
+    }
+    return curbDirectionsTarget(
+      selectedCamera.id,
+      selectedCamera.lat,
+      selectedCamera.lng,
+      curb?.zones ?? [],
+      cameraStay?.zoneName,
+    );
+  }, [selectedCamera, city.features.austinStayRules, curb, cameraStay?.zoneName]);
 
   const walkOriginsKey = useMemo(() => {
     if (!destination) return "";
@@ -432,38 +501,48 @@ export function ParkingApp() {
       addOrigin(recommendations.backup.entranceLat, recommendations.backup.entranceLng);
     }
     if (cameraDest) addOrigin(cameraDest.lat, cameraDest.lng);
-    for (const garage of VISITOR_GARAGES) addOrigin(garage.entranceLat, garage.entranceLng);
-    if (showAppGarages) {
+    for (const garage of visitorGarages) addOrigin(garage.entranceLat, garage.entranceLng);
+    if (showAppGarages && city.features.appGarages) {
       for (const garage of GARAGES) addOrigin(garage.lat, garage.lng);
     }
     return keys.join(";");
-  }, [destination, recommendations, cameraDest, showAppGarages]);
+  }, [destination, recommendations, cameraDest, showAppGarages, visitorGarages, city.features.appGarages]);
 
   const cameraPay = selectedCamera
-    ? curbPayInfo({
-        cameraId: selectedCamera.id,
-        lat: selectedCamera.lat,
-        lng: selectedCamera.lng,
-        zones: curb?.zones ?? [],
-        choice: stay,
-        now: new Date(nowTick),
-        stay: cameraStay ?? undefined,
-      })
+    ? city.features.parkAtx
+      ? curbPayInfo({
+          cameraId: selectedCamera.id,
+          lat: selectedCamera.lat,
+          lng: selectedCamera.lng,
+          zones: curb?.zones ?? [],
+          choice: stay,
+          now: new Date(nowTick),
+          stay: cameraStay ?? undefined,
+        })
+      : {
+          badge: nearestSeattleZone?.restrictions ?? "Parking rules unverified",
+          rateLabel: null,
+          timeLimitNote: nearestSeattleZone ? `Time limit ${nearestSeattleZone.timeLimit}` : "Time limit unverified — check sign",
+          paid: false,
+          mobilePayId: null,
+          parkAtxLabel: "",
+        }
     : null;
 
   const nearbyCurbViews = useMemo(() => {
     if (!selectedCamera) return [];
     const origin = destination ?? selectedCamera;
-    return CAMERAS.filter(
-      (camera) => CURB_CAMERA_IDS.includes(camera.id) && camera.id !== selectedCamera.id,
-    )
+    const pool = city.features.auditedCameras
+      ? cityCameras.filter((camera) => CURB_CAMERA_IDS.includes(camera.id) && camera.id !== selectedCamera.id)
+      : cityCameras.filter((camera) => camera.id !== selectedCamera.id);
+    return pool
       .map((camera) => ({
         camera,
         meters: haversineMeters(origin.lat, origin.lng, camera.lat, camera.lng),
       }))
       .sort((a, b) => a.meters - b.meters)
       .slice(0, 4);
-  }, [selectedCamera, destination]);
+  }, [selectedCamera, destination, city.features.auditedCameras, cityCameras]);
 
   const nearbyRules = selectedCamera
     ? curb?.spaces.length
@@ -483,6 +562,14 @@ export function ParkingApp() {
 
   useEffect(() => {
     setParked(readParkedSpot());
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 420px)");
+    const sync = () => setCompactSearch(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
   }, []);
 
   useEffect(() => {
@@ -506,7 +593,7 @@ export function ParkingApp() {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setPlaceSearching(true);
-      fetch(`/api/geocode?q=${encodeURIComponent(needle)}`, { signal: controller.signal })
+      fetch(`/api/geocode?q=${encodeURIComponent(needle)}&city=${cityId}`, { signal: controller.signal })
         .then(async (response) => {
           const payload = (await response.json()) as { results?: GeocodePlace[]; error?: string };
           if (controller.signal.aborted) return;
@@ -527,7 +614,7 @@ export function ParkingApp() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, cityId]);
 
   useEffect(() => {
     if (!locationNotice) return;
@@ -654,7 +741,7 @@ export function ParkingApp() {
   }, []);
 
   async function submitReport(cameraId: string, status: ReportStatus, note: string, curbSide = reportSide) {
-    const camera = CAMERA_BY_ID[cameraId];
+    const camera = cityCameraById[cameraId];
     setReportBusy(true);
     setReportError(null);
     try {
@@ -787,7 +874,8 @@ export function ParkingApp() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/curb")
+    setCurb(null);
+    fetch(`/api/curb?city=${cityId}`)
       .then(async (response) => {
         if (!response.ok) throw new Error("Curb overlay unavailable");
         return (await response.json()) as CurbPayload;
@@ -795,16 +883,28 @@ export function ParkingApp() {
       .then((payload) => {
         if (!cancelled) {
           setCurb(payload);
-          setCurbError(payload.source === "fallback" ? payload.message ?? "Using fallback curb notes." : null);
+          setCurbError(
+            payload.source === "fallback"
+              ? payload.message ?? "Using fallback curb notes."
+              : cityId === "seattle"
+                ? payload.message ?? null
+                : null,
+          );
         }
       })
       .catch(() => {
-        if (!cancelled) setCurbError("Live curb overlay is unavailable. Camera notes still use the PoC curb summary.");
+        if (!cancelled) {
+          setCurbError(
+            cityId === "seattle"
+              ? "SDOT paid-occupancy overlay is unavailable. Camera snapshots can still be checked."
+              : "Live curb overlay is unavailable. Camera notes still use the PoC curb summary.",
+          );
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [cityId]);
 
   useEffect(() => {
     if (!selectedCameraId) {
@@ -869,6 +969,32 @@ export function ParkingApp() {
       if (snapshotUrlRef.current) URL.revokeObjectURL(snapshotUrlRef.current);
     };
   }, []);
+
+  function switchCity(nextCityId: CityId) {
+    if (nextCityId === cityId) return;
+    const nextCity = getCity(nextCityId);
+    setCityId(nextCityId);
+    setFilter(nextCity.defaultFilter);
+    setShowCurbs(nextCityId === "seattle");
+    setShowAppGarages(false);
+    setQuery("");
+    setPlaces([]);
+    setPlacesQuery("");
+    setDestination(null);
+    setSelectedCameraId(null);
+    setSelectedGarageId(null);
+    setInspect(null);
+    setRecsOpen(false);
+    setGarageDrawer(false);
+    setParked(null);
+    setFeedbackFor(null);
+    writeParkedSpot(null);
+    setLocationNotice(null);
+    setMapCenter({ lat: nextCity.center.lat, lng: nextCity.center.lng });
+    setFlyTo({ lat: nextCity.center.lat, lng: nextCity.center.lng, zoom: nextCity.zoom, mode: "exact" });
+    const nextSearch = cityUrl(nextCityId, window.location.search);
+    window.history.replaceState(null, "", `${window.location.pathname}${nextSearch}${window.location.hash}`);
+  }
 
   function openCamera(camera: Camera, expandSnapshot = false) {
     trackCameraOpen(camera.id);
@@ -973,15 +1099,15 @@ export function ParkingApp() {
         const point = { lat: position.coords.latitude, lng: position.coords.longitude };
         setUserLocation(point);
         setLocating(false);
-        if (nearAustin(point.lat, point.lng)) {
+        if (nearCity(point.lat, point.lng, city)) {
           setFlyTo({ lat: point.lat, lng: point.lng, zoom: 16, mode: "exact" });
           closeSelection();
           setRecsOpen(true);
-          if (!inCurbBox(point.lat, point.lng)) {
+          if (!inCityBox(point.lat, point.lng, city.curbBbox)) {
             setLocationNotice("You're outside the mapped curb area. You can still browse cameras.");
           }
         } else {
-          setLocationNotice("You're outside the Austin area. You can still browse downtown.");
+          setLocationNotice(`You're outside the ${city.name} area. You can still browse the mapped streets.`);
         }
       },
       () => {
@@ -1018,6 +1144,8 @@ export function ParkingApp() {
     >
       <ParkingMap
         cameras={mapCameras}
+        initialCenter={city.center}
+        initialZoom={city.zoom}
         garages={mapGarages}
         showGarages={showGarages}
         showCurbs={showCurbs}
@@ -1044,11 +1172,11 @@ export function ParkingApp() {
           setFiltersOpen(false);
         }}
         onSelectCamera={(id) => {
-          const camera = CAMERA_BY_ID[id];
+          const camera = cityCameraById[id];
           if (camera) openCamera(camera);
         }}
         onSelectGarage={(id) => {
-          const visitor = VISITOR_GARAGES.find((item) => item.id === id);
+          const visitor = visitorGarages.find((item) => item.id === id);
           if (visitor) {
             openVisitorGarage(visitor);
             return;
@@ -1057,9 +1185,19 @@ export function ParkingApp() {
           if (app) openAppGarage(app);
         }}
         onSelectZone={(zone) => {
+          if (window.matchMedia("(max-width: 899px)").matches) {
+            setSelectedCameraId(null);
+            setSelectedGarageId(null);
+            setSnapshotOpen(false);
+          }
           setInspect({ kind: "zone", zone });
         }}
         onSelectSpace={(space) => {
+          if (window.matchMedia("(max-width: 899px)").matches) {
+            setSelectedCameraId(null);
+            setSelectedGarageId(null);
+            setSnapshotOpen(false);
+          }
           const zone = nearestZoneForSpace(space, curb?.zones ?? []);
           setInspect({
             kind: "zone",
@@ -1085,6 +1223,20 @@ export function ParkingApp() {
       <div className={`top-chrome${query.trim().length >= 2 ? " searching" : ""}`}>
         <div className="map-topbar">
           <div className="brand-mark" aria-hidden="true">C</div>
+          <label className="city-switch">
+            <span className="sr-only">City</span>
+            <select
+              value={cityId}
+              aria-label="City"
+              onChange={(event) => switchCity(event.target.value === "seattle" ? "seattle" : "austin")}
+            >
+              {CITY_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="search-card">
             <span className="sr-only">Curb Check</span>
             <input
@@ -1095,7 +1247,7 @@ export function ParkingApp() {
                 event.preventDefault();
                 pickTopSearchResult();
               }}
-              placeholder="Where are you headed?"
+              placeholder={compactSearch ? "Search" : "Where are you headed?"}
               aria-label="Where are you headed? Restaurant, address, camera..."
             />
           </label>
@@ -1155,7 +1307,7 @@ export function ParkingApp() {
               >
                 {prettyName(camera.name)}
                 <small>
-                  Camera {camera.id} · {ratingOf(camera.id)}
+                  Camera {camera.id} · {city.features.auditedCameras ? ratingOf(camera.id) : "Not street-verified"}
                   {meters != null && anchor ? ` · ${straightLineLabel(meters)} from ${anchor.name}` : ""}
                 </small>
               </button>
@@ -1203,7 +1355,7 @@ export function ParkingApp() {
                 <small>{place.label}</small>
               </button>
             ))}
-            {placeSearching ? <div className="search-status">Looking up more Austin places…</div> : null}
+            {placeSearching ? <div className="search-status">Looking up more {city.name} places…</div> : null}
             {placeError && !mergedPlaces.length ? <div className="search-status">{placeError}</div> : null}
             {!placeSearching &&
             !mergedPlaces.length &&
@@ -1211,7 +1363,7 @@ export function ParkingApp() {
             !searchHits.visitor.length &&
             !searchHits.app.length &&
             !placeError ? (
-              <div className="search-status">No Austin places, cameras, or garages matched.</div>
+              <div className="search-status">No {city.name} places, cameras, or garages matched.</div>
             ) : null}
           </div>
         ) : null}
@@ -1326,13 +1478,17 @@ export function ParkingApp() {
                   }
                 />
               </label>
-              <p className="stay-note">Stay length is your planned visit, not a posted curb time limit or Park ATX meter expiration.</p>
+              <p className="stay-note">
+                {city.features.parkAtx
+                  ? "Stay length is your planned visit, not a posted curb time limit or Park ATX meter expiration."
+                  : "Stay length is your planned visit, not a posted curb time limit. Seattle curb rules are not street-verified."}
+              </p>
             </section>
 
             <section className="filters-section">
               <h3>Map pins</h3>
               <div className="segmented" role="tablist" aria-label="Camera filters">
-                {FILTERS.map((item) => (
+                {filters.map((item) => (
                   <button
                     key={item.id}
                     className={`pill${filter === item.id ? " active" : ""}`}
@@ -1432,11 +1588,17 @@ export function ParkingApp() {
             Garage fallback
           </button>
           <div className="layers-legend">
-            <div className="legend-row"><span className="swatch" style={{ background: "var(--usable)" }} /> Usable curb view</div>
-            <div className="legend-row"><span className="swatch" style={{ background: "var(--partial)" }} /> Partial curb view</div>
-            {filter === "all" ? (
-              <div className="legend-row"><span className="swatch muted" /> Other cameras</div>
-            ) : null}
+            {city.features.auditedCameras ? (
+              <>
+                <div className="legend-row"><span className="swatch" style={{ background: "var(--usable)" }} /> Usable curb view</div>
+                <div className="legend-row"><span className="swatch" style={{ background: "var(--partial)" }} /> Partial curb view</div>
+                {filter === "all" ? (
+                  <div className="legend-row"><span className="swatch muted" /> Other cameras</div>
+                ) : null}
+              </>
+            ) : (
+              <div className="legend-row"><span className="swatch muted" /> SDOT street camera · not street-verified</div>
+            )}
             {showCurbs
               ? (Object.keys(CURB_LABELS) as Array<keyof typeof CURB_LABELS>).map((key) => (
                   <div className="legend-row" key={key}>
@@ -1487,10 +1649,10 @@ export function ParkingApp() {
               label={inspect.zone.blockName}
               mapsProvider={mapsProvider}
               parkAtxHref={parkAtxHref}
-              showParkAtx
+              showParkAtx={city.features.parkAtx}
             />
           ) : null}
-          <p className="attribution">City of Austin Transportation & Public Works (Public Domain)</p>
+          <p className="attribution">{city.attribution}</p>
         </div>
       ) : null}
 
@@ -1821,7 +1983,9 @@ export function ParkingApp() {
               </button>
             </div>
             <div className="disclaimer">
-              These are verified public visitor garages. Rates and hours come from the official sources on each card. Availability is unconfirmed.
+              {city.features.austinStayRules
+                ? "These are verified public visitor garages. Rates and hours come from the official sources on each card. Availability is unconfirmed."
+                : "These public backup garages use published entrance addresses. Hours and rates stay unverified until checked. Availability is unconfirmed."}
             </div>
             {sortedVisitorGarages.map(({ garage, meters }) => (
               <button
@@ -1846,6 +2010,7 @@ export function ParkingApp() {
                 </span>
               </button>
             ))}
+            {city.features.appGarages ? (
             <label className="app-toggle">
               <input
                 type="checkbox"
@@ -1854,7 +2019,8 @@ export function ParkingApp() {
               />
               Show downtown worker monthly pass garages (APP)
             </label>
-            {showAppGarages
+            ) : null}
+            {showAppGarages && city.features.appGarages
               ? sortedAppGarages.map(({ garage, meters }) => (
                   <button
                     key={`app-${garage.id}`}
@@ -2031,30 +2197,56 @@ export function ParkingApp() {
                 </button>
               ))}
             </div>
-            <p>
-              Curb Check helps drivers try downtown Austin street blocks first, then a verified public visitor garage if the curb does not work out.
-            </p>
-            <ul>
-              <li>Camera snapshots come from City of Austin Transportation & Public Works. The city feed refreshes about every 5 minutes, and this app caches each image for about 4.5 minutes. Capture time is unknown and may lag up to about 10 minutes.</li>
-              <li>All {CAMERAS.length} cameras were audited, including South Congress and West 6th. The default map shows the {CURB_CAMERA_IDS.length} usable and partial curb views, with green and amber view cones where the camera bearing is known.</li>
-              <li>South Congress meters run Mon–Sat 8am–midnight and Sunday 1pm–midnight, Park ATX app only. Downtown and West 6th meters run Mon–Tue 8am–6pm, Wed–Fri 8am–midnight, and Sat 11am–midnight, with Sunday free.</li>
-              <li>Expected demand is an estimate from Austin day and time patterns and nearby curb type. Camera visibility and driver check-ins are shown separately. None of these are live computer-vision counts.</li>
-              <li>Curb-rule fit uses mapped Austin parking zones for the arrival time and stay you pick. If the rules are missing or unclear, the app says to check the signs.</li>
-              <li>Driver check-ins are community Open / Tight / Full reports for a specific curb face from the last 20 minutes. Privacy-safe aggregate history is kept without names, accounts, or raw IP addresses.</li>
-              <li>The default garage fallback is a curated set of public visitor garages. Affordable Parking Program pins are monthly worker passes and stay off unless you turn them on.</li>
-              <li>Satellite view uses Esri World Imagery with Esri street and place labels. Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</li>
-            </ul>
-            <p>
-              Sources:{" "}
-              <a href="https://cctv.austinmobility.io/" target="_blank" rel="noreferrer">traffic cameras</a>
-              {", "}
-              <a href="https://data.austintexas.gov/d/2342-grqa" target="_blank" rel="noreferrer">parking zones</a>
-              {", "}
-              <a href="https://data.austintexas.gov/d/4px2-4fv9" target="_blank" rel="noreferrer">parking spaces</a>
-              {", and "}
-              <a href="https://www.austintexas.gov/transportation-public-works/locations/city-owned-parking-garages" target="_blank" rel="noreferrer">city-owned parking garages</a>.
-            </p>
-            <p className="attribution">City of Austin Transportation & Public Works (Public Domain)</p>
+            {cityId === "austin" ? (
+              <>
+                <p>
+                  Curb Check helps drivers try downtown Austin street blocks first, then a verified public visitor garage if the curb does not work out.
+                </p>
+                <ul>
+                  <li>Camera snapshots come from City of Austin Transportation & Public Works. The city feed refreshes about every 5 minutes, and this app caches each image for about 4.5 minutes. Capture time is unknown and may lag up to about 10 minutes.</li>
+                  <li>All {cityCameras.length} cameras were audited, including South Congress and West 6th. The default map shows the {CURB_CAMERA_IDS.length} usable and partial curb views, with green and amber view cones where the camera bearing is known.</li>
+                  <li>South Congress meters run Mon–Sat 8am–midnight and Sunday 1pm–midnight, Park ATX app only. Downtown and West 6th meters run Mon–Tue 8am–6pm, Wed–Fri 8am–midnight, and Sat 11am–midnight, with Sunday free.</li>
+                  <li>Expected demand is an estimate from Austin day and time patterns and nearby curb type. Camera visibility and driver check-ins are shown separately. None of these are live computer-vision counts.</li>
+                  <li>Curb-rule fit uses mapped Austin parking zones for the arrival time and stay you pick. If the rules are missing or unclear, the app says to check the signs.</li>
+                  <li>Driver check-ins are community Open / Tight / Full reports for a specific curb face from the last 20 minutes. Privacy-safe aggregate history is kept without names, accounts, or raw IP addresses.</li>
+                  <li>The default garage fallback is a curated set of public visitor garages. Affordable Parking Program pins are monthly worker passes and stay off unless you turn them on.</li>
+                  <li>Satellite view uses Esri World Imagery with Esri street and place labels. Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</li>
+                </ul>
+                <p>
+                  Sources:{" "}
+                  <a href="https://cctv.austinmobility.io/" target="_blank" rel="noreferrer">traffic cameras</a>
+                  {", "}
+                  <a href="https://data.austintexas.gov/d/2342-grqa" target="_blank" rel="noreferrer">parking zones</a>
+                  {", "}
+                  <a href="https://data.austintexas.gov/d/4px2-4fv9" target="_blank" rel="noreferrer">parking spaces</a>
+                  {", and "}
+                  <a href="https://www.austintexas.gov/transportation-public-works/locations/city-owned-parking-garages" target="_blank" rel="noreferrer">city-owned parking garages</a>.
+                </p>
+              </>
+            ) : (
+              <>
+                <p>
+                  Seattle is in beta. Street camera views are not yet street-verified, and curb rules still need a posted-sign check.
+                </p>
+                <ul>
+                  <li>Camera snapshots come from SDOT street cameras on the Traveler Information Map. WSDOT highway cameras are excluded. This app caches each image for about 4.5 minutes. Capture time is unknown.</li>
+                  <li>{cityCameras.length} core-neighborhood SDOT cameras currently have a verified live JPEG snapshot.</li>
+                  <li>Paid-block occupancy comes from SDOT Paid Parking snapshots. The app shows paidoccupancy / parkingspacecount with the dataset timestamp and age. That ratio is not a real-time curb count.</li>
+                  <li>Public garage fallback uses curated entrance addresses. Garage hours stay marked unverified until checked.</li>
+                  <li>Driver check-ins are community Open / Tight / Full reports for a specific curb face from the last 20 minutes.</li>
+                  <li>Satellite view uses Esri World Imagery with Esri street and place labels. Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</li>
+                </ul>
+                <p>
+                  Sources:{" "}
+                  <a href="https://web.seattle.gov/travelers/" target="_blank" rel="noreferrer">SDOT Travelers cameras</a>
+                  {", "}
+                  <a href="https://cos-data.seattle.gov/Transportation/Paid-Parking-Last-48-Hours-/jzyn-cn4n" target="_blank" rel="noreferrer">paid parking occupancy</a>
+                  {", and "}
+                  <a href="https://data-seattlecitygis.opendata.arcgis.com/" target="_blank" rel="noreferrer">SDOT paid curb spaces</a>.
+                </p>
+              </>
+            )}
+            <p className="attribution">{city.attribution}</p>
             {curbError ? <p>{curbError}</p> : null}
           </div>
         </div>
@@ -2065,13 +2257,14 @@ export function ParkingApp() {
         src={snapshotUrl}
         cameraName={prettyName(selectedCamera.name)}
         freshnessLabel={freshnessLabel}
-        fetchedAtLabel={fetchedAt ? formatFetchedAt(fetchedAt) : null}
+        fetchedAtLabel={fetchedAt ? `${formatFetchedAt(fetchedAt, city.timezone)} ${city.timeLabel}` : null}
+        loadingLabel={city.snapshotLoadingLabel}
         refreshing={snapshotState === "loading"}
         error={snapshotState === "error"}
         curbBadge={cameraPay?.badge ?? "Parking rules unverified"}
         parkAtxCode={cameraPay?.mobilePayId ?? null}
         parkAtxLabel={cameraPay?.parkAtxLabel ?? "Park ATX code: check posted sign"}
-        showParkAtx={Boolean(cameraPay?.paid)}
+        showParkAtx={city.features.parkAtx && Boolean(cameraPay?.paid)}
         parkAtxHref={parkAtxHref}
         onRefresh={() => setRefreshNonce((value) => value + 1)}
         onClose={() => setSnapshotOpen(false)}
@@ -2145,10 +2338,14 @@ function CameraDetails({
   onSelectNearby: (camera: Camera) => void;
   onParked: () => void;
 }) {
-  const looking = viewSummary(camera.id);
-  const feedOk = feedAvailable(camera.id);
-  const curbLabel = curbReportLabel(camera.id, camera.name);
-  const bothCurbs = curbSideCode(camera.id) === "both";
+  const city = getCity(camera.id.startsWith("sea-") ? "seattle" : "austin");
+  const seattleCamera = SEATTLE_CAMERA_BY_ID[camera.id];
+  const looking = city.features.auditedCameras ? viewSummary(camera.id) : null;
+  const feedOk = city.features.auditedCameras ? feedAvailable(camera.id) : true;
+  const curbLabel = city.features.auditedCameras
+    ? curbReportLabel(camera.id, camera.name)
+    : prettyName(camera.name);
+  const bothCurbs = city.features.auditedCameras && curbSideCode(camera.id) === "both";
   const coreLocation = (CORE_USABLE_CAMERA_IDS as readonly string[]).includes(camera.id);
   return (
     <div className="sheet-body">
@@ -2161,9 +2358,10 @@ function CameraDetails({
         <div>
           <h2>{prettyName(camera.name)}</h2>
           <p className="meta">
-            Camera {camera.id} · {districtLabel(camera.id)}
+            Camera {camera.id} · {seattleCamera?.district ?? districtLabel(camera.id)}
+            {city.beta ? " · Seattle Beta" : ""}
             {distanceLabel ? ` · ${distanceLabel}` : ""}
-            {` · ${blockDescription(camera.id, camera.name)}`}
+            {city.features.auditedCameras ? ` · ${blockDescription(camera.id, camera.name)}` : ""}
           </p>
           <p className={`curb-status-badge${pay.badge.startsWith("Restricted") ? " restricted" : pay.badge.startsWith("Parking rules unverified") ? " unverified" : " paid"}`}>
             {pay.badge}
@@ -2182,8 +2380,8 @@ function CameraDetails({
       <div className="verdict-row">
         <div className={`verdict-card demand-${demand.level}`}>
           <div className="verdict-label">Expected demand</div>
-          <strong>{demand.level}</strong>
-          <p>Estimate, not live computer vision.</p>
+          <strong>{city.features.austinStayRules ? demand.level : "Unverified"}</strong>
+          <p>{city.features.austinStayRules ? "Estimate, not live computer vision." : "SDOT paid occupancy is separate and not real-time."}</p>
         </div>
         <div className={`verdict-card stay-${stay.kind}`}>
           <div className="verdict-label">Curb rule fit</div>
@@ -2193,12 +2391,18 @@ function CameraDetails({
       </div>
 
       <div className="evidence-row">
-        <span className="evidence-chip">Camera visibility: {ratingOf(camera.id)}</span>
+        <span className="evidence-chip">
+          Camera visibility: {city.features.auditedCameras ? ratingOf(camera.id) : "Not street-verified"}
+        </span>
         <span className={`evidence-chip${report?.conflict ? " conflict" : ""}`}>
           Recent check-ins: {report ? formatCheckInLine(report, nowTick, formatAge) : "None in 20 min"}
         </span>
       </div>
-      <p className="view-line">Visible curb: {blockDescription(camera.id, camera.name)}</p>
+      <p className="view-line">
+        {city.features.auditedCameras
+          ? `Visible curb: ${blockDescription(camera.id, camera.name)}`
+          : "Curb view not street-verified. Check the snapshot and posted signs."}
+      </p>
       {looking ? <p className="view-line">{looking}</p> : null}
       {!feedOk ? <p className="feed-unavailable">Feed unavailable</p> : null}
 
@@ -2223,7 +2427,7 @@ function CameraDetails({
           </button>
         ) : null}
         {snapshotState === "loading" && !snapshotUrl ? (
-          <div className="snapshot-loading">Loading cached City of Austin snapshot…</div>
+          <div className="snapshot-loading">{city.snapshotLoadingLabel}</div>
         ) : null}
         {snapshotState === "error" || (!feedOk && !snapshotUrl && snapshotState !== "loading") ? (
           <div className="snapshot-fallback">
@@ -2239,7 +2443,7 @@ function CameraDetails({
           {fetchedAt ? (
             <>
               <br />
-              Retrieved {formatFetchedAt(fetchedAt)} CT
+              Retrieved {formatFetchedAt(fetchedAt, city.timezone)} {city.timeLabel}
             </>
           ) : null}
         </span>
@@ -2254,10 +2458,10 @@ function CameraDetails({
         label={prettyName(camera.name)}
         mapsProvider={mapsProvider}
         parkAtxHref={parkAtxHref}
-        showParkAtx
-        payChip={pay.paid ? <ParkAtxCodeChip code={pay.mobilePayId} label={pay.parkAtxLabel} /> : null}
+        showParkAtx={city.features.parkAtx}
+        payChip={city.features.parkAtx && pay.paid ? <ParkAtxCodeChip code={pay.mobilePayId} label={pay.parkAtxLabel} /> : null}
       />
-      {pay.paid ? (
+      {city.features.parkAtx && pay.paid ? (
         <p className="park-atx-tip">Tip: City of Austin offers two 15-min free Park ATX codes (FREE15ATX1, FREE15ATX2).</p>
       ) : null}
       <button className="parked-btn" type="button" onClick={onParked}>
@@ -2311,7 +2515,11 @@ function CameraDetails({
           </div>
           <div className="nearby-scroll" role="list">
             {nearbyCurbViews.map(({ camera: nearby, meters }) => {
-              const kind = ratingOf(nearby.id) === "Usable curb view" ? "usable" : "partial";
+              const kind = city.features.auditedCameras
+                ? ratingOf(nearby.id) === "Usable curb view"
+                  ? "usable"
+                  : "partial"
+                : "other";
               return (
                 <button
                   key={nearby.id}
@@ -2323,7 +2531,7 @@ function CameraDetails({
                   <span className={`nearby-dot ${kind}`} aria-hidden="true" />
                   <strong>{prettyName(nearby.name)}</strong>
                   <span className="nearby-distance">{straightLineLabel(meters)}</span>
-                  <small>{nearbyViewTag(nearby.id)}</small>
+                  <small>{city.features.auditedCameras ? nearbyViewTag(nearby.id) : "Not street-verified"}</small>
                 </button>
               );
             })}
@@ -2335,15 +2543,19 @@ function CameraDetails({
         <summary>Details & sources</summary>
         <div className="note-card">
           <div className="section-label">Camera visibility</div>
-          <p>{ratingOf(camera.id)}</p>
+          <p>{city.features.auditedCameras ? ratingOf(camera.id) : "Not street-verified"}</p>
           {looking ? <p>{looking}</p> : null}
           {!feedOk ? <p className="feed-unavailable">Feed unavailable</p> : null}
-          <p>{notesOf(camera.id)}</p>
+          <p>{city.features.auditedCameras ? notesOf(camera.id) : "Seattle Beta: this SDOT street camera has not been audited for curb visibility."}</p>
         </div>
         <div className="note-card">
           <div className="section-label">Expected demand factors</div>
-          <p>{demand.clock.label}. {demand.detail}</p>
-          <p>{demand.disclaimer}</p>
+          <p>
+            {city.features.austinStayRules
+              ? `${demand.clock.label}. ${demand.detail}`
+              : "Seattle demand is not estimated from a local model yet."}
+          </p>
+          <p>{city.features.austinStayRules ? demand.disclaimer : "Use the SDOT paid-occupancy snapshot and the camera image, then check posted signs."}</p>
           <p>{stay.detail}</p>
         </div>
         <div className="note-card">
@@ -2400,7 +2612,7 @@ function CameraDetails({
           Street View
         </a>
         <p className="event-note">{EVENT_NOTE}</p>
-        <p className="attribution">City of Austin Transportation & Public Works (Public Domain)</p>
+        <p className="attribution">{city.attribution}</p>
       </details>
     </div>
   );
@@ -2468,6 +2680,11 @@ function GarageDetails({
         <button className="parked-btn" type="button" onClick={onParked}>
           I parked here
         </button>
+        <p className="attribution">
+          {garage.id.startsWith("sea-")
+            ? "City of Seattle / SDOT (public data)"
+            : "City of Austin Transportation & Public Works (Public Domain)"}
+        </p>
       </div>
     );
   }

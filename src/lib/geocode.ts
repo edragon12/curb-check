@@ -1,4 +1,5 @@
-import { DOWNTOWN_CENTER, haversineMeters } from "@/lib/geo";
+import { getCity, type CityId } from "@/cities";
+import { haversineMeters } from "@/lib/geo";
 import { compactSearchText, matchSearchScore, placesAreDuplicate } from "@/lib/place-search";
 
 export type GeocodePlace = {
@@ -83,8 +84,17 @@ export function inAustinSearchBbox(lat: number, lng: number): boolean {
   );
 }
 
-function austinQuery(query: string): string {
-  return /austin|texas|\btx\b/i.test(query) ? query : `${query}, Austin, TX`;
+function cityQuery(query: string, cityId: CityId): string {
+  const city = getCity(cityId);
+  if (cityId === "austin") {
+    return /austin|texas|\btx\b/i.test(query) ? query : `${query}, ${city.queryHint}`;
+  }
+  return /seattle|washington|\bwa\b/i.test(query) ? query : `${query}, ${city.queryHint}`;
+}
+
+function inCitySearchBbox(lat: number, lng: number, cityId: CityId): boolean {
+  const box = getCity(cityId).searchBbox;
+  return lat >= box.south && lat <= box.north && lng >= box.west && lng <= box.east;
 }
 
 function shortName(displayName: string, fallback: string): string {
@@ -99,16 +109,18 @@ function photonLabel(properties: NonNullable<PhotonFeature["properties"]>, fallb
   return [name, street, city, properties.state?.trim(), properties.postcode?.trim()].filter(Boolean).join(", ");
 }
 
-function rankPlaces(places: GeocodePlace[], query: string): GeocodePlace[] {
+function rankPlaces(places: GeocodePlace[], query: string, cityId: CityId = "austin"): GeocodePlace[] {
+  const city = getCity(cityId);
+  const cityBoost = cityId === "seattle" ? /seattle/i : /austin/i;
   return [...places].sort((a, b) => {
     const scoreA =
       matchSearchScore(query, [a.name, a.label]) +
-      (/austin/i.test(a.label) ? 12 : 0) -
-      haversineMeters(a.lat, a.lng, PHOTON_BIAS.lat, PHOTON_BIAS.lng) / 350;
+      (cityBoost.test(a.label) ? 12 : 0) -
+      haversineMeters(a.lat, a.lng, city.photonBias.lat, city.photonBias.lng) / 350;
     const scoreB =
       matchSearchScore(query, [b.name, b.label]) +
-      (/austin/i.test(b.label) ? 12 : 0) -
-      haversineMeters(b.lat, b.lng, PHOTON_BIAS.lat, PHOTON_BIAS.lng) / 350;
+      (cityBoost.test(b.label) ? 12 : 0) -
+      haversineMeters(b.lat, b.lng, city.photonBias.lat, city.photonBias.lng) / 350;
     return scoreB - scoreA;
   });
 }
@@ -122,7 +134,7 @@ export function dedupePlaces(places: GeocodePlace[]): GeocodePlace[] {
   return kept;
 }
 
-export function parsePhotonResults(payload: unknown, query: string): GeocodePlace[] {
+export function parsePhotonResults(payload: unknown, query: string, cityId: CityId = "austin"): GeocodePlace[] {
   const features = Array.isArray((payload as { features?: unknown })?.features)
     ? ((payload as { features: PhotonFeature[] }).features ?? [])
     : [];
@@ -149,8 +161,9 @@ export function parsePhotonResults(payload: unknown, query: string): GeocodePlac
       (place) =>
         Number.isFinite(place.lat) &&
         Number.isFinite(place.lng) &&
-        inAustinSearchBbox(place.lat, place.lng) &&
-        (!place.state || /texas|\btx\b/i.test(place.state)) &&
+        inCitySearchBbox(place.lat, place.lng, cityId) &&
+        (!place.state ||
+          (cityId === "seattle" ? /washington|\bwa\b/i.test(place.state) : /texas|\btx\b/i.test(place.state))) &&
         compactSearchText(place.name).length > 0,
     )
     .map((place) => ({
@@ -161,10 +174,10 @@ export function parsePhotonResults(payload: unknown, query: string): GeocodePlac
       lng: place.lng,
     }));
 
-  return dedupePlaces(rankPlaces(places, query)).slice(0, 8);
+  return dedupePlaces(rankPlaces(places, query, cityId)).slice(0, 8);
 }
 
-export function parseNominatimResults(payload: unknown, query: string): GeocodePlace[] {
+export function parseNominatimResults(payload: unknown, query: string, cityId: CityId = "austin"): GeocodePlace[] {
   const rows = Array.isArray(payload) ? (payload as NominatimItem[]) : [];
   const places = rows
     .map((item) => {
@@ -183,10 +196,11 @@ export function parseNominatimResults(payload: unknown, query: string): GeocodeP
       (place) =>
         Number.isFinite(place.lat) &&
         Number.isFinite(place.lng) &&
-        haversineMeters(place.lat, place.lng, DOWNTOWN_CENTER.lat, DOWNTOWN_CENTER.lng) <= 60000,
+        haversineMeters(place.lat, place.lng, getCity(cityId).center.lat, getCity(cityId).center.lng) <=
+          (cityId === "austin" ? 60000 : getCity(cityId).radiusM),
     );
 
-  return dedupePlaces(rankPlaces(places, query)).slice(0, 6);
+  return dedupePlaces(rankPlaces(places, query, cityId)).slice(0, 6);
 }
 
 async function waitForSlot() {
@@ -212,54 +226,60 @@ async function fetchJson(url: string, timeoutMs: number, fetchImpl: typeof fetch
   return response.json();
 }
 
-async function searchPhoton(query: string, deps: GeocodeDeps): Promise<GeocodePlace[]> {
+async function searchPhoton(query: string, deps: GeocodeDeps, cityId: CityId): Promise<GeocodePlace[]> {
+  const city = getCity(cityId);
   const url = new URL("https://photon.komoot.io/api/");
-  url.searchParams.set("q", austinQuery(query));
-  url.searchParams.set("lat", String(PHOTON_BIAS.lat));
-  url.searchParams.set("lon", String(PHOTON_BIAS.lng));
+  url.searchParams.set("q", cityQuery(query, cityId));
+  url.searchParams.set("lat", String(city.photonBias.lat));
+  url.searchParams.set("lon", String(city.photonBias.lng));
   url.searchParams.set("limit", "8");
   url.searchParams.set(
     "bbox",
-    `${AUSTIN_SEARCH_BBOX.west},${AUSTIN_SEARCH_BBOX.south},${AUSTIN_SEARCH_BBOX.east},${AUSTIN_SEARCH_BBOX.north}`,
+    `${city.searchBbox.west},${city.searchBbox.south},${city.searchBbox.east},${city.searchBbox.north}`,
   );
   const payload = await fetchJson(url.toString(), deps.photonTimeoutMs ?? PHOTON_TIMEOUT_MS, deps.fetchImpl ?? fetch);
-  return parsePhotonResults(payload, query);
+  return parsePhotonResults(payload, query, cityId);
 }
 
-async function searchNominatim(query: string, deps: GeocodeDeps): Promise<GeocodePlace[]> {
+async function searchNominatim(query: string, deps: GeocodeDeps, cityId: CityId): Promise<GeocodePlace[]> {
+  const city = getCity(cityId);
   if (!deps.skipNominatimQueue) await waitForSlot();
   const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.searchParams.set("q", austinQuery(query));
+  url.searchParams.set("q", cityQuery(query, cityId));
   url.searchParams.set("format", "jsonv2");
   url.searchParams.set("addressdetails", "0");
   url.searchParams.set("limit", "6");
   url.searchParams.set("countrycodes", "us");
-  url.searchParams.set("viewbox", "-97.95,30.52,-97.55,30.12");
+  url.searchParams.set("viewbox", city.nominatimViewbox);
   url.searchParams.set("bounded", "0");
   const payload = await fetchJson(
     url.toString(),
     deps.nominatimTimeoutMs ?? NOMINATIM_TIMEOUT_MS,
     deps.fetchImpl ?? fetch,
   );
-  return parseNominatimResults(payload, query);
+  return parseNominatimResults(payload, query, cityId);
 }
 
 export function clearGeocodeCache() {
   cache.clear();
 }
 
-export async function geocodeAustin(rawQuery: string, deps: GeocodeDeps = {}): Promise<GeocodePlace[]> {
+export async function geocodeCity(
+  rawQuery: string,
+  cityId: CityId = "austin",
+  deps: GeocodeDeps = {},
+): Promise<GeocodePlace[]> {
   const query = normalizeGeocodeQuery(rawQuery);
   if (!query) return [];
 
-  const key = geocodeCacheKey(query);
+  const key = `${cityId}:${geocodeCacheKey(query)}`;
   const cached = cache.get(key);
   if (cached && Date.now() - cached.at < GEOCODE_CACHE_TTL_MS) return cached.results;
 
   let photonResults: GeocodePlace[] = [];
   let photonFailed = false;
   try {
-    photonResults = await searchPhoton(query, deps);
+    photonResults = await searchPhoton(query, deps, cityId);
   } catch {
     photonFailed = true;
   }
@@ -269,7 +289,11 @@ export async function geocodeAustin(rawQuery: string, deps: GeocodeDeps = {}): P
     return photonResults;
   }
 
-  const nominatimResults = await searchNominatim(query, deps);
+  const nominatimResults = await searchNominatim(query, deps, cityId);
   cache.set(key, { at: Date.now(), results: nominatimResults });
   return nominatimResults;
+}
+
+export async function geocodeAustin(rawQuery: string, deps: GeocodeDeps = {}): Promise<GeocodePlace[]> {
+  return geocodeCity(rawQuery, "austin", deps);
 }
