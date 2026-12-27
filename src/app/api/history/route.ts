@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { CAMERA_IDS } from "@/data/cameras";
-import { chicagoClock } from "@/lib/chicago-time";
+import { cameraCityId, isKnownCameraId } from "@/cities";
+import { chicagoClock, seattleClock } from "@/lib/chicago-time";
 import { sql } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ type HistoryRow = {
 
 export async function GET(request: NextRequest) {
   const cameraId = request.nextUrl.searchParams.get("cameraId")?.trim() ?? "";
-  if (!CAMERA_IDS.has(cameraId)) {
+  if (!isKnownCameraId(cameraId)) {
     return Response.json({ error: "Unknown camera" }, { status: 400 });
   }
 
@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
   let feedbackTighter = 0;
   let feedbackWrong = 0;
   const windowCounts = new Map<string, number>();
-  const clock = chicagoClock();
+  const seattle = cameraCityId(cameraId) === "seattle";
+  const clock = seattle ? seattleClock() : chicagoClock();
 
   for (const row of rows) {
     const count = Number(row.count) || 0;
@@ -75,7 +76,7 @@ export async function GET(request: NextRequest) {
       feedbackTighter,
       feedbackWrong,
       typicalStatus,
-      windowLabel: `${clock.weekday} around ${clock.hour}:00 CT`,
+      windowLabel: `${clock.weekday} around ${clock.hour}:00 ${seattle ? "PT" : "CT"}`,
     },
     { headers: { "Cache-Control": "no-store" } },
   );

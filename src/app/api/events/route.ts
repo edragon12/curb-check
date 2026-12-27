@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { CAMERA_IDS } from "@/data/cameras";
+import { isKnownCameraId } from "@/cities";
 import {
   isBotUserAgent,
   isUsageEventType,
@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
   }
 
   const cameraId =
-    input.type === "camera_open" && typeof input.cameraId === "string" && CAMERA_IDS.has(input.cameraId)
+    input.type === "camera_open" && typeof input.cameraId === "string" && isKnownCameraId(input.cameraId)
       ? input.cameraId
       : null;
   if (input.type === "camera_open" && !cameraId) {

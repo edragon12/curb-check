@@ -75,11 +75,15 @@ export function destinationToPlace(destination: LocalDestination): GeocodePlace 
   };
 }
 
-export function searchLocalDestinations(query: string, limit = 6): GeocodePlace[] {
+export function searchLocalDestinations(
+  query: string,
+  limit = 6,
+  destinations: LocalDestination[] = LOCAL_DESTINATIONS,
+): GeocodePlace[] {
   const needle = query.trim();
   if (compactSearchText(needle).length < 2) return [];
 
-  return LOCAL_DESTINATIONS.map((destination) => ({
+  return destinations.map((destination) => ({
     destination,
     score: matchSearchScore(needle, [destination.name, destination.label, ...destination.aliases]),
   }))

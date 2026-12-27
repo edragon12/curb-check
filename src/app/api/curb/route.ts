@@ -1,10 +1,14 @@
+import { NextRequest } from "next/server";
+import { parseCityId } from "@/cities";
 import { getCurbData } from "@/lib/curb-cache";
+import { getSeattleCurbData } from "@/lib/seattle-curb-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const payload = await getCurbData();
+export async function GET(request: NextRequest) {
+  const cityId = parseCityId(request.nextUrl.searchParams.get("city"));
+  const payload = cityId === "seattle" ? await getSeattleCurbData() : await getCurbData();
   return Response.json(payload, {
     headers: {
       "Cache-Control": "public, max-age=60, stale-while-revalidate=300",

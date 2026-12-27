@@ -51,6 +51,51 @@ export function chicagoClock(date = new Date()): ChicagoClock {
   };
 }
 
+export function zonedClock(timeZone: string, date = new Date()): ChicagoClock {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "numeric",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const read = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+
+  const weekday = read("weekday");
+  const hour = Number(read("hour"));
+  const minute = Number(read("minute"));
+  const month = read("month");
+  const day = read("day");
+  const year = read("year");
+  const weekdayIndex = Math.max(0, WEEKDAYS.indexOf(weekday));
+  const suffix = timeZone === "America/Los_Angeles" ? "PT" : "CT";
+
+  const timeLabel = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+
+  return {
+    weekday,
+    weekdayIndex,
+    hour,
+    minute,
+    isoDate: `${year}-${month}-${day}`,
+    label: `${timeLabel} ${suffix}`,
+  };
+}
+
+export function seattleClock(date = new Date()): ChicagoClock {
+  return zonedClock("America/Los_Angeles", date);
+}
+
 export function formatAge(ms: number): string {
   const seconds = Math.max(0, Math.round(ms / 1000));
   if (seconds < 10) return "just now";
@@ -61,11 +106,11 @@ export function formatAge(ms: number): string {
   return `${hours}h ago`;
 }
 
-export function formatFetchedAt(iso: string): string {
+export function formatFetchedAt(iso: string, timeZone = CHICAGO): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "unknown time";
   return new Intl.DateTimeFormat("en-US", {
-    timeZone: CHICAGO,
+    timeZone,
     hour: "numeric",
     minute: "2-digit",
     second: "2-digit",
