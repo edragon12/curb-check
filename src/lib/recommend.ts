@@ -1,0 +1,202 @@
+import { CURB_CAMERA_IDS, ratingOf } from "@/data/audit";
+import { CAMERA_BY_ID, type Camera } from "@/data/cameras";
+import { VISITOR_GARAGES, type VisitorGarage } from "@/data/visitor-garages";
+import { blockDescription } from "@/lib/curb-side";
+import { expectedDemand, type DemandLevel } from "@/lib/demand";
+import {
+  backupGarageTitle,
+  garageEntrance,
+  garageVisitFit,
+  REASONABLE_BACKUP_METERS,
+} from "@/lib/garage-hours";
+import { haversineMeters } from "@/lib/geo";
+import { nearbyCurbCounts } from "@/lib/odds";
+import type { CameraReportSummary } from "@/lib/reports";
+import {
+  arrivalDate,
+  curbDirectionsTarget,
+  evaluateStay,
+  stayDurationMinutes,
+  type StayChoice,
+  type StayVerdict,
+} from "@/lib/stay";
+import type { CurbSpace, CurbZone } from "@/lib/curb";
+
+export type BlockRecommendation = {
+  rank: 1 | 2 | 3;
+  rankLabel: string;
+  camera: Camera;
+  blockLabel: string;
+  meters: number;
+  demand: DemandLevel;
+  visibility: string;
+  stay: StayVerdict;
+  report: CameraReportSummary | null;
+  destLat: number;
+  destLng: number;
+  destBlockName: string | null;
+};
+
+export type GarageBackup = {
+  garage: VisitorGarage;
+  meters: number;
+  hoursNote: string | null;
+};
+
+const RANK_LABELS = ["1st choice", "2nd choice", "3rd choice"] as const;
+const NEARBY_METERS = 900;
+
+function demandScore(level: DemandLevel): number {
+  if (level === "Low") return 16;
+  if (level === "Moderate") return 6;
+  return -8;
+}
+
+function stayScore(stay: StayVerdict): number {
+  if (stay.kind === "ok") return 28;
+  if (stay.kind === "unknown") return 0;
+  return -36;
+}
+
+function reportScore(report: CameraReportSummary | null): number {
+  if (!report) return 0;
+  if (report.conflict) return -4;
+  if (report.status === "open") return 14;
+  if (report.status === "tight") return 2;
+  return -16;
+}
+
+function stayHoursLabel(choice: StayChoice, now: Date): string {
+  const minutes = stayDurationMinutes(choice, now);
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return hours === 1 ? "1-hour" : `${hours}-hour`;
+  }
+  return `${minutes}-minute`;
+}
+
+function emptyCurbReason(choice: StayChoice, now: Date, conflictDetails: string[]): string {
+  const stay = stayHoursLabel(choice, now);
+  const joined = conflictDetails.join(" ").toLowerCase();
+  if (joined.includes("limited to") || joined.includes("3 hr") || joined.includes("time limit")) {
+    return `No nearby curb blocks fit a ${stay} stay here due to shorter posted limits or active restrictions.`;
+  }
+  if (conflictDetails.length) {
+    return `No nearby curb blocks fit a ${stay} stay here due to active restrictions.`;
+  }
+  return `No nearby curb blocks fit a ${stay} stay here.`;
+}
+
+function chooseBackup(
+  origin: { lat: number; lng: number },
+  arrival: Date,
+  departure: Date,
+): (GarageBackup & { title: string }) | null {
+  const scored = VISITOR_GARAGES.map((garage) => {
+    const entrance = garageEntrance(garage);
+    const meters = haversineMeters(origin.lat, origin.lng, entrance.lat, entrance.lng);
+    const fit = garageVisitFit(garage, arrival, departure);
+    return { garage, meters, fit };
+  });
+  const verifiedOpenNearby = scored
+    .filter(
+      (item) =>
+        item.fit.coversVisit &&
+        item.fit.hoursVerified &&
+        item.meters <= REASONABLE_BACKUP_METERS,
+    )
+    .sort((a, b) => a.meters - b.meters);
+  const nearest = [...scored].sort((a, b) => a.meters - b.meters);
+  const best = verifiedOpenNearby[0] ?? nearest[0];
+  if (!best) return null;
+  return {
+    garage: best.garage,
+    meters: best.meters,
+    hoursNote: best.fit.flag,
+    title: backupGarageTitle(best.fit),
+  };
+}
+
+export function recommendBlocks(options: {
+  origin: { lat: number; lng: number };
+  zones: CurbZone[];
+  spaces: CurbSpace[];
+  reports: Record<string, CameraReportSummary>;
+  stay: StayChoice;
+  now?: Date;
+}): {
+  blocks: BlockRecommendation[];
+  backup: VisitorGarage | null;
+  backupMeters: number | null;
+  backupHoursNote: string | null;
+  backupTitle: string | null;
+  emptyReason: string | null;
+} {
+  const now = options.now ?? new Date();
+  const scored = CURB_CAMERA_IDS.map((id) => CAMERA_BY_ID[id])
+    .filter((camera): camera is Camera => Boolean(camera))
+    .map((camera) => {
+      const meters = haversineMeters(options.origin.lat, options.origin.lng, camera.lat, camera.lng);
+      const nearby = nearbyCurbCounts(camera.lat, camera.lng, options.spaces, options.zones, camera.id);
+      const demand = expectedDemand({
+        now,
+        meteredSpaces: nearby.meteredSpaces,
+        restrictedSpaces: nearby.restrictedSpaces,
+        fromLive: nearby.fromLive,
+      });
+      const stay = evaluateStay({
+        cameraId: camera.id,
+        lat: camera.lat,
+        lng: camera.lng,
+        zones: options.zones,
+        choice: options.stay,
+        now,
+      });
+      const report = options.reports[camera.id] ?? null;
+      const dest = curbDirectionsTarget(camera.id, camera.lat, camera.lng, options.zones, stay.zoneName);
+      const visibilityBoost = ratingOf(camera.id) === "Usable curb view" ? 10 : 4;
+      const score =
+        visibilityBoost +
+        stayScore(stay) +
+        reportScore(report) +
+        demandScore(demand.level) -
+        meters / 40;
+      return { camera, meters, demand: demand.level, stay, report, dest, score };
+    })
+    .sort((a, b) => b.score - a.score || a.meters - b.meters);
+
+  const nearby = scored.filter((item) => item.meters <= NEARBY_METERS);
+  const nearbyQualifying = nearby.filter((item) => item.stay.kind !== "conflict");
+  const fartherQualifying = scored.filter(
+    (item) => item.meters > NEARBY_METERS && item.stay.kind !== "conflict",
+  );
+  const pool = (nearbyQualifying.length ? nearbyQualifying : fartherQualifying).slice(0, 3);
+  const blocks = pool.map((item, index) => ({
+    rank: (index + 1) as 1 | 2 | 3,
+    rankLabel: RANK_LABELS[index],
+    camera: item.camera,
+    blockLabel: blockDescription(item.camera.id, item.camera.name),
+    meters: item.meters,
+    demand: item.demand,
+    visibility: ratingOf(item.camera.id),
+    stay: item.stay,
+    report: item.report,
+    destLat: item.dest.lat,
+    destLng: item.dest.lng,
+    destBlockName: item.dest.blockName,
+  }));
+
+  const arrival = arrivalDate(options.stay, now);
+  const departure = new Date(arrival.getTime() + stayDurationMinutes(options.stay, now) * 60000);
+  const backup = chooseBackup(options.origin, arrival, departure);
+  const nearbyConflicts = nearby.filter((item) => item.stay.kind === "conflict").map((item) => item.stay.detail);
+
+  return {
+    blocks,
+    backup: backup?.garage ?? null,
+    backupMeters: backup?.meters ?? null,
+    backupHoursNote: backup?.hoursNote ?? null,
+    backupTitle: backup?.title ?? null,
+    emptyReason: blocks.length === 0 ? emptyCurbReason(options.stay, now, nearbyConflicts) : null,
+  };
+}

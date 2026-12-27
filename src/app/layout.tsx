@@ -1,0 +1,48 @@
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Outfit } from "next/font/google";
+import "./globals.css";
+
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin"],
+});
+
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "Curb Check · Downtown Austin parking",
+  description:
+    "Find downtown Austin street parking with City of Austin traffic cameras, curb rules, and garage fallback.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#f4eee4",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en">
+      <head>
+        <meta property="og:title" content="Curb Check" />
+        <meta property="og:image" content="/og.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </head>
+      <body className={`${outfit.variable} ${fraunces.variable} antialiased`}>
+        {children}
+      </body>
+    </html>
+  );
+}
