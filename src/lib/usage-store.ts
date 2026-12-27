@@ -1,0 +1,99 @@
+import { createHash } from "node:crypto";
+import { chicagoClock } from "@/lib/chicago-time";
+import { sql } from "@/lib/db";
+import {
+  rollupUsageStats,
+  type HistoryCountRow,
+  type UsageEventRow,
+  type UsageEventType,
+  type UsageStats,
+} from "@/lib/usage";
+
+const VISITOR_SALT = "curb-check-visitor";
+
+type EventDbRow = {
+  event_type: string;
+  visitor_id: string;
+  query: string;
+  camera_id: string | null;
+  local_date: string;
+};
+
+type HistoryDbRow = {
+  camera_id: string | null;
+  kind: string;
+  status: string;
+  count: string | number;
+};
+
+export function hashVisitorId(visitorId: string): string {
+  return createHash("sha256").update(`${VISITOR_SALT}:${visitorId}`).digest("hex").slice(0, 32);
+}
+
+export async function recordUsageEvent(input: {
+  eventType: UsageEventType;
+  visitorId: string;
+  query: string;
+  cameraId: string | null;
+  isTest: boolean;
+}): Promise<void> {
+  const clock = chicagoClock();
+  await sql(
+    `insert into usage_events
+      (id, event_type, visitor_id, query, camera_id, local_date, created_at, is_test)
+     values ($1, $2, $3, $4, $5, $6, now(), $7)`,
+    [
+      `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+      input.eventType,
+      hashVisitorId(input.visitorId),
+      input.query,
+      input.cameraId,
+      clock.isoDate,
+      input.isTest,
+    ],
+  );
+}
+
+export async function loadUsageStats(): Promise<UsageStats> {
+  const [eventRows, historyRows] = await Promise.all([
+    sql<EventDbRow>(
+      `select event_type, visitor_id, query, camera_id, local_date
+       from usage_events
+       where is_test = false`,
+    ),
+    sql<HistoryDbRow>(
+      `select camera_id, kind, status, count(*)::int as count
+       from parking_history
+       where is_test = false
+       group by camera_id, kind, status`,
+    ),
+  ]);
+
+  const events: UsageEventRow[] = eventRows.flatMap((row) => {
+    if (row.event_type !== "page_view" && row.event_type !== "search" && row.event_type !== "camera_open") {
+      return [];
+    }
+    return [
+      {
+        eventType: row.event_type,
+        visitorId: row.visitor_id,
+        query: row.query ?? "",
+        cameraId: row.camera_id,
+        localDate: row.local_date,
+      },
+    ];
+  });
+
+  const history: HistoryCountRow[] = historyRows.map((row) => ({
+    cameraId: row.camera_id,
+    kind: row.kind,
+    status: row.status,
+    count: Number(row.count) || 0,
+  }));
+
+  return rollupUsageStats({
+    events,
+    history,
+    today: chicagoClock().isoDate,
+  });
+}

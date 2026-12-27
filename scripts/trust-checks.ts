@@ -1,0 +1,799 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { auditOf, CURB_CAMERA_IDS } from "../src/data/audit";
+import { CAMERA_BY_ID } from "../src/data/cameras";
+import { visibleCompassSide } from "../src/lib/curb-side";
+import { VISITOR_GARAGE_BY_ID } from "../src/data/visitor-garages";
+import type { CurbSpace, CurbZone } from "../src/lib/curb";
+import {
+  BACKUP_HOURS_UNVERIFIED,
+  backupGarageTitle,
+  garageStayLabel,
+  garageVisitFit,
+} from "../src/lib/garage-hours";
+import { formatStraightLine, haversineMeters, polylineMidpoint } from "../src/lib/geo";
+import { drivingDirectionsUrl, walkingDirectionsUrl } from "../src/lib/maps-pref";
+import { recommendBlocks } from "../src/lib/recommend";
+import {
+  curbDirectionsTarget,
+  evaluateStay,
+  matchBlockZones,
+  type StayChoice,
+  type StayHours,
+} from "../src/lib/stay";
+import { feedbackSummary } from "../src/lib/history";
+import { curbPayInfo, matchedMobilePayId } from "../src/lib/curb-pay";
+import {
+  formatWalkLabel,
+  roundCoord,
+  walkCacheKey,
+  walkingMinutesFromRoute,
+} from "../src/lib/walk-time";
+import { LOCAL_DESTINATIONS } from "../src/data/destinations";
+import {
+  clearGeocodeCache,
+  geocodeAustin,
+  inAustinSearchBbox,
+  parseNominatimResults,
+  parsePhotonResults,
+} from "../src/lib/geocode";
+import { searchLocalDestinations } from "../src/lib/place-search";
+import {
+  chicagoDateRange,
+  isBotUserAgent,
+  rollupUsageStats,
+  sanitizeSearchQuery,
+  sanitizeVisitorId,
+} from "../src/lib/usage";
+
+const fixture = JSON.parse(readFileSync(new URL("./fixtures/curb-six.json", import.meta.url), "utf8")) as {
+  zones: CurbZone[];
+  spaces: CurbSpace[];
+};
+
+const NOW = new Date("2027-01-06T18:00:00-06:00"); // Wednesday, not a meter holiday
+
+function stay(partial: Partial<StayChoice> & { durationHours?: StayHours }): StayChoice {
+  return {
+    arrivalMode: "picked",
+    arrivalDay: "wed",
+    arrivalTime: "14:00",
+    durationHours: 2,
+    departureTime: null,
+    ...partial,
+  };
+}
+
+function verdict(cameraId: string, choice: StayChoice, now = NOW) {
+  const camera = CAMERA_BY_ID[cameraId];
+  assert.ok(camera, `missing camera ${cameraId}`);
+  return evaluateStay({
+    cameraId,
+    lat: camera.lat,
+    lng: camera.lng,
+    zones: fixture.zones,
+    choice,
+    now,
+  });
+}
+
+function matchedNames(cameraId: string): string[] {
+  const camera = CAMERA_BY_ID[cameraId];
+  assert.ok(camera, `missing camera ${cameraId}`);
+  const matched = matchBlockZones(cameraId, camera.lat, camera.lng, fixture.zones);
+  return [...new Set(matched.zones.concat(matched.parkable, matched.restrictions).map((zone) => zone.blockName))];
+}
+
+let failed = 0;
+function check(name: string, fn: () => void) {
+  try {
+    fn();
+    console.log(`ok  ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.error(`fail  ${name}`);
+    console.error(error);
+  }
+}
+
+check("missing time limits return Unknown, never OK", () => {
+  for (const cameraId of ["1389", "435"]) {
+    const result = verdict(cameraId, stay({ durationHours: 2 }));
+    assert.equal(result.kind, "unknown", `${cameraId} kind ${result.kind} ${result.badge} ${result.detail}`);
+    assert.equal(result.badge, "Unknown — time limit unverified");
+    assert.match(result.detail, /Time limit unverified/);
+    assert.doesNotMatch(result.badge, /^OK/);
+  }
+});
+
+check("#132 matches LAVACA ST 501 WC only, not 601 WC", () => {
+  const names = matchedNames("132");
+  assert.deepEqual(names, ["LAVACA ST 501 WC"]);
+  assert.ok(!names.includes("LAVACA ST 601 WC"));
+  const fridayEvening = verdict(
+    "132",
+    stay({ arrivalDay: "fri", arrivalTime: "19:00", durationHours: 2 }),
+    new Date("2027-01-08T12:00:00-06:00"),
+  );
+  assert.equal(fridayEvening.kind, "ok", fridayEvening.detail);
+  assert.equal(fridayEvening.zoneName, "LAVACA ST 501 WC");
+  assert.match(fridayEvening.badge, /OK for 2h stay/);
+  assert.match(fridayEvening.costLabel ?? "", /\$4/);
+  const wednesdayLong = verdict("132", stay({ durationHours: 4 }));
+  assert.equal(wednesdayLong.kind, "conflict", wednesdayLong.detail);
+  assert.match(wednesdayLong.detail, /3 hr/);
+  assert.doesNotMatch(wednesdayLong.detail, /601 WC/);
+  assert.doesNotMatch(wednesdayLong.detail, /Valet/i);
+});
+
+check("#6 matches W 3RD ST 300 only, not LAVACA ST 301 EC", () => {
+  const names = matchedNames("6");
+  assert.ok(names.includes("W 3RD ST 300 NC"));
+  assert.ok(names.includes("W 3RD ST 300 SC"));
+  assert.ok(!names.includes("LAVACA ST 301 EC"));
+  const twoHour = verdict("6", stay({ durationHours: 2 }));
+  assert.equal(twoHour.kind, "ok", twoHour.detail);
+  assert.match(twoHour.detail, /W 3RD ST 300 NC/);
+  assert.match(twoHour.detail, /3 hr|3h/);
+  assert.match(twoHour.detail, /Commercial Service|30 min/);
+  assert.match(twoHour.detail, /W 3RD ST 300 SC/);
+  assert.match(twoHour.detail, /unverified|Not listed/i);
+  const fourHour = verdict("6", stay({ durationHours: 4 }));
+  assert.equal(fourHour.kind, "conflict", fourHour.detail);
+  assert.match(fourHour.detail, /3 hr/);
+});
+
+check("exact 4 hrs exceeds a 3 hr limit", () => {
+  const result = verdict("132", stay({ durationHours: 4 }));
+  assert.equal(result.kind, "conflict");
+  assert.match(result.detail, /4h stay/);
+});
+
+check("conflict blocks are excluded from recommendations", () => {
+  const origin = CAMERA_BY_ID["132"];
+  const fourHour = recommendBlocks({
+    origin,
+    zones: fixture.zones,
+    spaces: fixture.spaces,
+    reports: {},
+    stay: stay({ durationHours: 4 }),
+    now: NOW,
+  });
+  assert.ok(fourHour.blocks.length < 3 || fourHour.blocks.every((block) => block.stay.kind !== "conflict"));
+  assert.ok(fourHour.blocks.every((block) => block.stay.kind !== "conflict"));
+  assert.ok(!fourHour.blocks.some((block) => block.camera.id === "132"));
+
+  const conflictZones = [
+    ...fixture.zones.map((zone) => ({
+      ...zone,
+      parkingType: "Bus Stop",
+      category: "noparking" as const,
+      timeLimit: "All Day",
+      hours: "Mon-Sun: All Day",
+      spaces: "—",
+    })),
+    ...CURB_CAMERA_IDS.flatMap((cameraId) => {
+      const camera = CAMERA_BY_ID[cameraId];
+      const audit = auditOf(cameraId);
+      if (!camera || !audit?.lookingStreet) return [];
+      const street = audit.lookingStreet
+        .replace(/\bStreet\b/gi, "ST")
+        .replace(/\bAvenue\b/gi, "AVE")
+        .toUpperCase();
+      const side = visibleCompassSide(cameraId);
+      const faces = side === "both" || !side ? ["NC", "SC", "EC", "WC"] : [`${side}C`];
+      const names = audit.targetBlockNames.length ? audit.targetBlockNames : faces.map((face) => `${street} 100 ${face}`);
+      return names.map((blockName, index) => ({
+        id: `conflict-${cameraId}-${index}`,
+        blockName,
+        parkingType: "Bus Stop",
+        hours: "Mon-Sun: All Day",
+        timeLimit: "All Day",
+        spaces: "—",
+        restrictions: "",
+        description: "",
+        mobilePayId: "",
+        category: "noparking" as const,
+        coordinates: [[[camera.lng, camera.lat]]] as [number, number][][],
+      }));
+    }),
+  ];
+  const none = recommendBlocks({
+    origin,
+    zones: conflictZones,
+    spaces: fixture.spaces,
+    reports: {},
+    stay: stay({ durationHours: 4 }),
+    now: NOW,
+  });
+  assert.equal(none.blocks.length, 0);
+  assert.ok(none.emptyReason);
+  assert.match(none.emptyReason ?? "", /No nearby curb blocks fit a 4-hour stay/);
+  assert.ok(none.backup);
+});
+
+check("garage entrance routing, walking mode, and Capitol after-hours", () => {
+  const capitol = VISITOR_GARAGE_BY_ID.capitol;
+  assert.equal(capitol.entranceLat, 30.273216);
+  assert.equal(capitol.entranceLng, -97.737549);
+  const walkGoogle = walkingDirectionsUrl("google", capitol.entranceLat, capitol.entranceLng);
+  const walkApple = walkingDirectionsUrl("apple", capitol.entranceLat, capitol.entranceLng);
+  const driveGoogle = drivingDirectionsUrl("google", capitol.entranceLat, capitol.entranceLng, capitol.name);
+  const driveApple = drivingDirectionsUrl("apple", capitol.entranceLat, capitol.entranceLng, capitol.name);
+  assert.match(walkGoogle, /travelmode=walking/);
+  assert.match(walkApple, /dirflg=w/);
+  assert.match(driveGoogle, /travelmode=driving/);
+  assert.match(driveApple, /dirflg=d/);
+  assert.match(walkGoogle, /30\.273216/);
+  assert.match(driveGoogle, /-97\.737549/);
+
+  const weekdayAfternoon = garageVisitFit(
+    capitol,
+    new Date("2027-01-06T14:00:00-06:00"),
+    new Date("2027-01-06T16:00:00-06:00"),
+  );
+  assert.equal(weekdayAfternoon.coversVisit, true);
+  const afterClose = garageVisitFit(
+    capitol,
+    new Date("2027-01-08T19:00:00-06:00"),
+    new Date("2027-01-08T21:00:00-06:00"),
+  );
+  assert.equal(afterClose.coversVisit, false);
+  assert.equal(afterClose.flag, "Closes 6:30 PM — doesn't cover your departure");
+  const weekend = garageVisitFit(
+    capitol,
+    new Date("2027-01-09T14:00:00-06:00"),
+    new Date("2027-01-09T16:00:00-06:00"),
+  );
+  assert.equal(weekend.flag, "Weekend hours unverified — check before driving");
+
+  const eveningBackup = recommendBlocks({
+    origin: CAMERA_BY_ID["564"],
+    zones: fixture.zones,
+    spaces: fixture.spaces,
+    reports: {},
+    stay: stay({ arrivalDay: "fri", arrivalTime: "19:00", durationHours: 2 }),
+    now: new Date("2027-01-08T12:00:00-06:00"),
+  });
+  assert.ok(eveningBackup.backup);
+  assert.notEqual(eveningBackup.backup?.id, "capitol");
+  assert.ok(eveningBackup.backup?.id === "seaholm" || eveningBackup.backup?.id === "acc-5th");
+});
+
+check("straight-line labels keep the words at every distance", () => {
+  assert.equal(formatStraightLine(320), "~320 m straight-line");
+  assert.equal(formatStraightLine(1609.344), "1.0 mi straight-line");
+  assert.match(formatStraightLine(1287), /straight-line/);
+  assert.doesNotMatch(formatStraightLine(1287), /\baway\b/);
+  assert.doesNotMatch(formatStraightLine(320), /\bwalk/i);
+});
+
+check("walk times use realistic pace when OSRM duration looks like driving", () => {
+  assert.equal(walkingMinutesFromRoute(480, 40), 6);
+  assert.equal(walkingMinutesFromRoute(943, 102.9), 12);
+  assert.equal(walkingMinutesFromRoute(40, 8), 1);
+  assert.equal(formatWalkLabel(6, 482.8, "Four Seasons Hotel Austin"), "~6 min walk (0.3 mi) to Four Seasons Hotel Austin");
+  assert.equal(roundCoord(30.2677123), 30.2677);
+  assert.equal(
+    walkCacheKey({ lat: 30.2677123, lng: -97.7426123 }, { lat: 30.2649123, lng: -97.7469123 }),
+    "30.2677,-97.7426>30.2649,-97.7469",
+  );
+  assert.doesNotMatch(formatWalkLabel(6, 482.8, "Four Seasons Hotel Austin"), /straight-line/);
+});
+
+check("curb Directions use driving mode and the matched segment midpoint", () => {
+  const cases = [
+    { cameraId: "132", blockName: "LAVACA ST 501 WC" },
+    { cameraId: "564", blockName: "W 7TH ST 200 NC" },
+    { cameraId: "6", blockName: "W 3RD ST 300 NC" },
+    { cameraId: "124", blockName: "S CONGRESS AVE 1404 WC" },
+  ] as const;
+
+  for (const item of cases) {
+    const camera = CAMERA_BY_ID[item.cameraId];
+    assert.ok(camera, `missing camera ${item.cameraId}`);
+    const stayResult = verdict(item.cameraId, stay({ durationHours: 2 }));
+    const target = curbDirectionsTarget(
+      item.cameraId,
+      camera.lat,
+      camera.lng,
+      fixture.zones,
+      stayResult.zoneName,
+    );
+    assert.equal(target.blockName, item.blockName, `${item.cameraId} targeted ${target.blockName}`);
+    const zone = matchBlockZones(item.cameraId, camera.lat, camera.lng, fixture.zones).parkable.find(
+      (candidate) => candidate.blockName === item.blockName,
+    );
+    assert.ok(zone, `missing parkable zone ${item.blockName}`);
+    const midpoint = polylineMidpoint(zone.coordinates);
+    assert.ok(midpoint);
+    assert.equal(target.lat, midpoint.lat);
+    assert.equal(target.lng, midpoint.lng);
+    assert.ok(
+      haversineMeters(camera.lat, camera.lng, target.lat, target.lng) > 8,
+      `${item.cameraId} still targeted the intersection camera`,
+    );
+
+    const google = drivingDirectionsUrl("google", target.lat, target.lng, item.blockName);
+    const apple = drivingDirectionsUrl("apple", target.lat, target.lng, item.blockName);
+    assert.equal(
+      google,
+      `https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lng}&travelmode=driving`,
+    );
+    assert.equal(apple, `https://maps.apple.com/?daddr=${target.lat},${target.lng}&dirflg=d`);
+  }
+
+  const camera = CAMERA_BY_ID["132"];
+  const fallback = curbDirectionsTarget("132", camera.lat, camera.lng, [], null);
+  assert.equal(fallback.lat, camera.lat);
+  assert.equal(fallback.lng, camera.lng);
+  assert.equal(fallback.blockName, null);
+
+  const walkGoogle = walkingDirectionsUrl("google", camera.lat, camera.lng);
+  const walkApple = walkingDirectionsUrl("apple", camera.lat, camera.lng);
+  assert.match(walkGoogle, /travelmode=walking/);
+  assert.match(walkApple, /dirflg=w/);
+});
+
+check("backup garage suitability wording follows verified hours", () => {
+  const weekdayArrival = new Date("2027-01-06T14:00:00-06:00");
+  const weekdayDeparture = new Date("2027-01-06T16:00:00-06:00");
+  const eveningArrival = new Date("2027-01-08T19:00:00-06:00");
+  const eveningDeparture = new Date("2027-01-08T21:00:00-06:00");
+
+  const seaholmFit = garageVisitFit(VISITOR_GARAGE_BY_ID.seaholm, weekdayArrival, weekdayDeparture);
+  assert.equal(backupGarageTitle(seaholmFit), "Nearest suitable public visitor garage");
+  assert.equal(garageStayLabel(seaholmFit), "Open for your stay");
+
+  const capitolFit = garageVisitFit(VISITOR_GARAGE_BY_ID.capitol, weekdayArrival, weekdayDeparture);
+  assert.equal(backupGarageTitle(capitolFit), "Nearest suitable public visitor garage");
+
+  for (const id of ["city-hall", "central-library", "acc-2nd", "otc"] as const) {
+    const fit = garageVisitFit(VISITOR_GARAGE_BY_ID[id], weekdayArrival, weekdayDeparture);
+    assert.equal(fit.hoursVerified, false, id);
+    assert.equal(fit.coversVisit, false, id);
+    assert.equal(backupGarageTitle(fit), BACKUP_HOURS_UNVERIFIED);
+    assert.equal(garageStayLabel(fit), BACKUP_HOURS_UNVERIFIED);
+    assert.doesNotMatch(backupGarageTitle(fit), /suitable|open/i);
+  }
+
+  const capitolEvening = garageVisitFit(VISITOR_GARAGE_BY_ID.capitol, eveningArrival, eveningDeparture);
+  assert.equal(capitolEvening.coversVisit, false);
+  assert.doesNotMatch(backupGarageTitle(capitolEvening), /suitable|open for your stay/i);
+
+  const weekdayBackup = recommendBlocks({
+    origin: CAMERA_BY_ID["132"],
+    zones: fixture.zones,
+    spaces: fixture.spaces,
+    reports: {},
+    stay: stay({ durationHours: 2 }),
+    now: NOW,
+  });
+  assert.ok(weekdayBackup.backup);
+  assert.ok(weekdayBackup.backupTitle);
+  if (weekdayBackup.backup && ["seaholm", "acc-5th", "capitol"].includes(weekdayBackup.backup.id)) {
+    assert.equal(weekdayBackup.backupTitle, "Nearest suitable public visitor garage");
+  } else {
+    assert.equal(weekdayBackup.backupTitle, BACKUP_HOURS_UNVERIFIED);
+    assert.doesNotMatch(weekdayBackup.backupTitle ?? "", /suitable|open/i);
+  }
+
+  const eveningBackup = recommendBlocks({
+    origin: CAMERA_BY_ID["564"],
+    zones: fixture.zones,
+    spaces: fixture.spaces,
+    reports: {},
+    stay: stay({ arrivalDay: "fri", arrivalTime: "19:00", durationHours: 2 }),
+    now: new Date("2027-01-08T12:00:00-06:00"),
+  });
+  assert.ok(eveningBackup.backup);
+  assert.ok(eveningBackup.backup?.id === "seaholm" || eveningBackup.backup?.id === "acc-5th");
+  assert.equal(eveningBackup.backupTitle, "Nearest suitable public visitor garage");
+});
+
+check("matched segment mobilePayId is returned without borrowing nearby codes", () => {
+  const expected: Record<string, string | null> = {
+    "564": "39135",
+    "1389": "39153",
+    "132": "39165",
+    "6": "39200",
+    "435": "40013",
+    "124": null,
+  };
+  for (const [cameraId, code] of Object.entries(expected)) {
+    const camera = CAMERA_BY_ID[cameraId];
+    assert.ok(camera, `missing camera ${cameraId}`);
+    const matched = matchedMobilePayId(cameraId, camera.lat, camera.lng, fixture.zones);
+    assert.equal(matched, code, `${cameraId} mobilePayId ${matched}`);
+  }
+
+  const camera124 = CAMERA_BY_ID["124"];
+  const nearbyBorrowed = fixture.zones
+    .filter((zone) => zone.blockName === "S CONGRESS AVE 1500 WC" || zone.blockName === "S CONGRESS AVE 1404 EC")
+    .map((zone) => zone.mobilePayId)
+    .filter(Boolean);
+  assert.ok(nearbyBorrowed.includes("40010"));
+  assert.ok(nearbyBorrowed.includes("40007"));
+  assert.equal(matchedMobilePayId("124", camera124.lat, camera124.lng, fixture.zones), null);
+
+  const paid = curbPayInfo({
+    cameraId: "132",
+    lat: CAMERA_BY_ID["132"].lat,
+    lng: CAMERA_BY_ID["132"].lng,
+    zones: fixture.zones,
+    choice: stay({ durationHours: 2 }),
+    now: NOW,
+  });
+  assert.match(paid.badge, /Paid public parking/);
+  assert.match(paid.badge, /Metered · \$4 est\./);
+  const unverified = curbPayInfo({
+    cameraId: "1389",
+    lat: CAMERA_BY_ID["1389"].lat,
+    lng: CAMERA_BY_ID["1389"].lng,
+    zones: fixture.zones,
+    choice: stay({ durationHours: 2 }),
+    now: NOW,
+  });
+  assert.match(unverified.badge, /Paid public parking/);
+  assert.match(unverified.badge, /Time limit unverified — check sign/);
+  const missing = curbPayInfo({
+    cameraId: "124",
+    lat: camera124.lat,
+    lng: camera124.lng,
+    zones: fixture.zones,
+    choice: stay({ durationHours: 2 }),
+    now: NOW,
+  });
+  assert.equal(missing.mobilePayId, null);
+  assert.equal(missing.parkAtxLabel, "Park ATX code: check posted sign");
+
+  const fourHour = curbPayInfo({
+    cameraId: "132",
+    lat: CAMERA_BY_ID["132"].lat,
+    lng: CAMERA_BY_ID["132"].lng,
+    zones: fixture.zones,
+    choice: stay({ durationHours: 4 }),
+    now: NOW,
+  });
+  assert.match(fourHour.badge, /Paid public parking/);
+  assert.doesNotMatch(fourHour.badge, /Restricted/);
+
+  const lavaca = fixture.zones.find((zone) => zone.blockName === "LAVACA ST 501 WC" && /paystation/i.test(zone.parkingType));
+  assert.ok(lavaca, "missing LAVACA ST 501 WC paystation");
+  const restricted = curbPayInfo({
+    cameraId: "132",
+    lat: CAMERA_BY_ID["132"].lat,
+    lng: CAMERA_BY_ID["132"].lng,
+    zones: [
+      ...fixture.zones,
+      {
+        ...lavaca,
+        id: "restrict-132-bus",
+        parkingType: "Bus Stop",
+        category: "noparking",
+        timeLimit: "All Day",
+        hours: "Mon-Sun: All Day",
+        spaces: "—",
+        mobilePayId: "99999",
+      },
+    ],
+    choice: stay({ durationHours: 2 }),
+    now: NOW,
+  });
+  assert.equal(restricted.badge, "Restricted — check signs");
+  assert.equal(restricted.mobilePayId, "39165");
+
+  const mixed = curbPayInfo({
+    cameraId: "564",
+    lat: CAMERA_BY_ID["564"].lat,
+    lng: CAMERA_BY_ID["564"].lng,
+    zones: fixture.zones.map((zone) =>
+      zone.blockName === "W 7TH ST 200 SC" ? { ...zone, mobilePayId: "39999" } : zone,
+    ),
+    choice: stay({ durationHours: 2 }),
+    now: NOW,
+  });
+  assert.equal(mixed.mobilePayId, null);
+  assert.equal(mixed.parkAtxLabel, "Park ATX code: check posted sign");
+});
+
+check("tiny feedback samples stay honest", () => {
+  assert.equal(
+    feedbackSummary({
+      checkInCount: 0,
+      parkedCount: 2,
+      feedbackCount: 2,
+      feedbackMatched: 2,
+      feedbackTighter: 0,
+      feedbackWrong: 0,
+      typicalStatus: null,
+      windowLabel: "Fri around 19:00 CT",
+    }),
+    "2 feedback responses; both reported a match",
+  );
+});
+
+check("local destination index covers popular Austin places", () => {
+  assert.ok(LOCAL_DESTINATIONS.length >= 40 && LOCAL_DESTINATIONS.length <= 50);
+  for (const destination of LOCAL_DESTINATIONS) {
+    assert.ok(Number.isFinite(destination.lat) && Number.isFinite(destination.lng), destination.id);
+    assert.ok(inAustinSearchBbox(destination.lat, destination.lng), destination.id);
+  }
+});
+
+check("fuzzy local matching finds casual Austin names", () => {
+  assert.equal(searchLocalDestinations("perrys")[0]?.name, "Perry's Steakhouse");
+  assert.equal(searchLocalDestinations("four seas")[0]?.name, "Four Seasons Hotel Austin");
+  assert.equal(searchLocalDestinations("clarks")[0]?.name, "Clark's Oyster Bar");
+  assert.equal(searchLocalDestinations("home sl")[0]?.name, "Home Slice Pizza");
+  assert.equal(searchLocalDestinations("capitol")[0]?.name, "Texas State Capitol");
+  assert.equal(searchLocalDestinations("city hall")[0]?.name, "Austin City Hall");
+});
+
+check("Photon parsing keeps Austin bbox results and drops distant hits", () => {
+  const parsed = parsePhotonResults(
+    {
+      features: [
+        {
+          geometry: { coordinates: [-97.7435164, 30.2694661] },
+          properties: {
+            osm_id: 11,
+            osm_type: "N",
+            name: "Perry's Steakhouse",
+            street: "West 7th Street",
+            city: "Austin",
+            state: "Texas",
+          },
+        },
+        {
+          geometry: { coordinates: [-96.797, 32.7767] },
+          properties: {
+            osm_id: 12,
+            osm_type: "N",
+            name: "Perry's Steakhouse Dallas",
+            city: "Dallas",
+            state: "Texas",
+          },
+        },
+        {
+          geometry: { coordinates: [-97.7435164, 30.2694661] },
+          properties: {
+            osm_id: 13,
+            osm_type: "W",
+            name: "Perry's Steakhouse",
+            city: "Austin",
+            state: "Texas",
+          },
+        },
+      ],
+    },
+    "perrys",
+  );
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0]?.name, "Perry's Steakhouse");
+  assert.ok(inAustinSearchBbox(parsed[0]!.lat, parsed[0]!.lng));
+  assert.equal(inAustinSearchBbox(32.7767, -96.797), false);
+});
+
+check("Nominatim ranking prefers downtown Austin over distant namesakes", () => {
+  const ranked = parseNominatimResults(
+    [
+      {
+        place_id: 1,
+        name: "Four Seasons",
+        display_name: "Four Seasons, Sprinkle Corner, Austin, Texas",
+        lat: "30.3755495",
+        lon: "-97.6651202",
+      },
+      {
+        place_id: 2,
+        name: "Four Seasons Hotel Austin",
+        display_name: "Four Seasons Hotel Austin, San Jacinto Boulevard, Austin, Texas",
+        lat: "30.2616127",
+        lon: "-97.7419368",
+      },
+    ],
+    "Four Seasons",
+  );
+  assert.equal(ranked[0]?.name, "Four Seasons Hotel Austin");
+});
+
+async function checkAsync(name: string, fn: () => Promise<void>) {
+  try {
+    await fn();
+    console.log(`ok  ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.error(`fail  ${name}`);
+    console.error(error);
+  }
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+async function runAsyncChecks() {
+await checkAsync("geocode uses Photon Austin results without Nominatim", async () => {
+  clearGeocodeCache();
+  const calls: string[] = [];
+  const results = await geocodeAustin("Four Seasons", {
+    skipNominatimQueue: true,
+    fetchImpl: async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes("photon.komoot.io")) {
+        return jsonResponse({
+          features: [
+            {
+              geometry: { coordinates: [-97.7419368, 30.2616127] },
+              properties: {
+                osm_id: 21,
+                osm_type: "W",
+                name: "Four Seasons Hotel Austin",
+                city: "Austin",
+                state: "Texas",
+              },
+            },
+          ],
+        });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    },
+  });
+  assert.equal(results[0]?.name, "Four Seasons Hotel Austin");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0] ?? "", /photon\.komoot\.io/);
+});
+
+await checkAsync("geocode falls back to Nominatim when Photon fails or has no Austin hits", async () => {
+  clearGeocodeCache();
+  const nominatimHit = [
+    {
+      place_id: 99,
+      name: "Four Seasons Hotel Austin",
+      display_name: "Four Seasons Hotel Austin, San Jacinto Boulevard, Austin, Texas",
+      lat: "30.2616127",
+      lon: "-97.7419368",
+    },
+  ];
+
+  const failedPhoton = await geocodeAustin("four seasons hotel", {
+    skipNominatimQueue: true,
+    fetchImpl: async (input) => {
+      const url = String(input);
+      if (url.includes("photon.komoot.io")) return jsonResponse({ error: "nope" }, 503);
+      if (url.includes("nominatim.openstreetmap.org")) return jsonResponse(nominatimHit);
+      throw new Error(`unexpected fetch ${url}`);
+    },
+  });
+  assert.equal(failedPhoton[0]?.name, "Four Seasons Hotel Austin");
+
+  clearGeocodeCache();
+  const emptyPhoton = await geocodeAustin("four seasons downtown", {
+    skipNominatimQueue: true,
+    fetchImpl: async (input) => {
+      const url = String(input);
+      if (url.includes("photon.komoot.io")) {
+        return jsonResponse({
+          features: [
+            {
+              geometry: { coordinates: [-96.797, 32.7767] },
+              properties: { osm_id: 44, osm_type: "N", name: "Four Seasons Dallas", city: "Dallas", state: "Texas" },
+            },
+          ],
+        });
+      }
+      if (url.includes("nominatim.openstreetmap.org")) return jsonResponse(nominatimHit);
+      throw new Error(`unexpected fetch ${url}`);
+    },
+  });
+  assert.equal(emptyPhoton[0]?.name, "Four Seasons Hotel Austin");
+
+  clearGeocodeCache();
+  const timedOut = await geocodeAustin("four seasons rainey", {
+    skipNominatimQueue: true,
+    photonTimeoutMs: 20,
+    fetchImpl: async (input) => {
+      const url = String(input);
+      if (url.includes("photon.komoot.io")) {
+        throw Object.assign(new Error("aborted"), { name: "AbortError" });
+      }
+      if (url.includes("nominatim.openstreetmap.org")) return jsonResponse(nominatimHit);
+      throw new Error(`unexpected fetch ${url}`);
+    },
+  });
+  assert.equal(timedOut[0]?.name, "Four Seasons Hotel Austin");
+});
+
+check("usage tracking sanitizes queries, visitor ids, and bot agents", () => {
+  assert.equal(sanitizeSearchQuery("  City   Hall\n"), "City Hall");
+  assert.equal(sanitizeSearchQuery("x".repeat(120)).length, 80);
+  assert.equal(sanitizeVisitorId("not a valid id"), null);
+  assert.equal(sanitizeVisitorId("visitor-1234"), "visitor-1234");
+  assert.equal(isBotUserAgent("Mozilla/5.0"), false);
+  assert.equal(isBotUserAgent("Googlebot/2.1"), true);
+  assert.equal(isBotUserAgent("HeadlessChrome/120.0"), true);
+  assert.equal(isBotUserAgent(""), true);
+});
+
+check("stats rollup counts Chicago days, unique visitors, searches, and core cameras", () => {
+  const today = "2026-12-27";
+  const stats = rollupUsageStats({
+    today,
+    generatedAt: "2026-12-27T09:00:00.000Z",
+    events: [
+      { eventType: "page_view", visitorId: "a", query: "", cameraId: null, localDate: "2026-12-27" },
+      { eventType: "page_view", visitorId: "a", query: "", cameraId: null, localDate: "2026-12-27" },
+      { eventType: "page_view", visitorId: "b", query: "", cameraId: null, localDate: "2026-12-26" },
+      { eventType: "search", visitorId: "a", query: "Austin City Hall", cameraId: null, localDate: "2026-12-27" },
+      { eventType: "search", visitorId: "b", query: "Austin City Hall", cameraId: null, localDate: "2026-12-20" },
+      { eventType: "search", visitorId: "c", query: "Rainey Street", cameraId: null, localDate: "2026-11-01" },
+      { eventType: "camera_open", visitorId: "a", query: "", cameraId: "564", localDate: "2026-12-27" },
+      { eventType: "camera_open", visitorId: "b", query: "", cameraId: "6", localDate: "2026-12-26" },
+      { eventType: "camera_open", visitorId: "b", query: "", cameraId: "559", localDate: "2026-12-26" },
+    ],
+    history: [
+      { cameraId: "564", kind: "report", status: "open", count: 2 },
+      { cameraId: "564", kind: "parked", status: "parked", count: 1 },
+      { cameraId: "564", kind: "feedback", status: "accurate", count: 1 },
+      { cameraId: "564", kind: "feedback", status: "wrong", count: 1 },
+      { cameraId: null, kind: "parked", status: "parked", count: 3 },
+    ],
+  });
+
+  assert.equal(stats.timezone, "America/Chicago");
+  assert.equal(stats.generatedAt, "2026-12-27T09:00:00.000Z");
+  assert.equal(stats.totals.pageViews, 3);
+  assert.equal(stats.totals.uniqueVisitors, 3);
+  assert.equal(stats.totals.searches, 3);
+  assert.equal(stats.totals.cameraOpens, 3);
+  assert.equal(stats.totals.checkIns, 2);
+  assert.equal(stats.totals.parked, 4);
+  assert.equal(stats.totals.feedback, 2);
+  assert.equal(stats.totals.feedbackMatched, 1);
+  assert.equal(stats.totals.feedbackWrong, 1);
+  assert.deepEqual(stats.today, {
+    date: today,
+    pageViews: 2,
+    uniqueVisitors: 1,
+    searches: 1,
+    cameraOpens: 1,
+  });
+  assert.equal(stats.last7Days.pageViews, 3);
+  assert.equal(stats.last7Days.uniqueVisitors, 2);
+  assert.equal(stats.last30Days.searches, 2);
+  assert.equal(stats.daily.length, 14);
+  assert.equal(stats.daily[0]?.date, "2026-12-14");
+  assert.equal(stats.daily[13]?.date, today);
+  assert.deepEqual(stats.topSearches, [
+    { query: "Austin City Hall", count: 2 },
+  ]);
+  assert.deepEqual(
+    stats.cameras.map((camera) => camera.cameraId),
+    ["564", "1389", "132", "6", "435", "124"],
+  );
+  const camera564 = stats.cameras.find((camera) => camera.cameraId === "564");
+  assert.equal(camera564?.name, "7TH ST / COLORADO ST");
+  assert.equal(camera564?.cameraOpens, 1);
+  assert.equal(camera564?.checkInCount, 2);
+  assert.equal(camera564?.parkedCount, 1);
+  assert.equal(camera564?.feedbackCount, 2);
+  assert.equal(camera564?.feedbackMatched, 1);
+  assert.equal(camera564?.feedbackWrong, 1);
+  assert.equal(stats.cameras.find((camera) => camera.cameraId === "6")?.cameraOpens, 1);
+  assert.equal(stats.cameras.some((camera) => camera.cameraId === "559"), false);
+  assert.deepEqual(chicagoDateRange(today, 3), ["2026-12-25", "2026-12-26", "2026-12-27"]);
+});
+
+if (failed) {
+  console.error(`\n${failed} check(s) failed`);
+  process.exit(1);
+}
+console.log("\nall trust checks passed");
+}
+
+void runAsyncChecks();

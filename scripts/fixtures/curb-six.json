@@ -1,0 +1,5169 @@
+{
+  "zones": [
+    {
+      "id": "38547",
+      "blockName": "W 4TH ST 200 SC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sat: 7AM-7PM",
+      "timeLimit": "30 min",
+      "spaces": "1",
+      "restrictions": "Commercial Service Zone,Pedicab Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74570565389418,
+            30.26673021471339
+          ],
+          [
+            -97.74560132708834,
+            30.266701047470868
+          ]
+        ],
+        [
+          [
+            -97.74570565389418,
+            30.26673021471339
+          ],
+          [
+            -97.74560132708834,
+            30.266701047470868
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "19067",
+      "blockName": "W 3RD ST 300 NC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sat: 7AM-7PM",
+      "timeLimit": "30 min",
+      "spaces": "5",
+      "restrictions": "Commercial Service Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74655064203712,
+            30.266102565256187
+          ],
+          [
+            -97.74659247184398,
+            30.266114609591728
+          ],
+          [
+            -97.74665980910493,
+            30.266133997770858
+          ],
+          [
+            -97.74672871024295,
+            30.26615383617063
+          ],
+          [
+            -97.746797369983,
+            30.266172830483136
+          ],
+          [
+            -97.74686407952817,
+            30.266191284592296
+          ],
+          [
+            -97.74689149122472,
+            30.266198868064457
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10412",
+      "blockName": "W 3RD ST 200 NC",
+      "parkingType": "Valet Parking Zone",
+      "hours": "Mon-Sat: 2PM-2AM",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Valet Parking Zone,Commercial Service Zone",
+      "description": "",
+      "mobilePayId": "39209",
+      "category": "valet",
+      "coordinates": [
+        [
+          [
+            -97.74602971002523,
+            30.26594956764255
+          ],
+          [
+            -97.7460026307404,
+            30.26594195911379
+          ],
+          [
+            -97.7459450787461,
+            30.26592578922002
+          ],
+          [
+            -97.7458849050824,
+            30.26590888328617
+          ],
+          [
+            -97.74585117826356,
+            30.26589940708823
+          ]
+        ],
+        [
+          [
+            -97.74602971002523,
+            30.26594956764255
+          ],
+          [
+            -97.7460026307404,
+            30.26594195911379
+          ],
+          [
+            -97.7459450787461,
+            30.26592578922002
+          ],
+          [
+            -97.7458849050824,
+            30.26590888328617
+          ],
+          [
+            -97.74585117826356,
+            30.26589940708823
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10160",
+      "blockName": "W 6TH ST 300 NC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "3",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "39147",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74580911041843,
+            30.268988299158185
+          ],
+          [
+            -97.74601999309702,
+            30.269047784405213
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10236",
+      "blockName": "LAVACA ST 501 WC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "5",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39165",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74544904659479,
+            30.268346746923243
+          ],
+          [
+            -97.74544050083615,
+            30.268370080302052
+          ],
+          [
+            -97.7454221878275,
+            30.268420082704814
+          ],
+          [
+            -97.74540469463751,
+            30.26846784942109
+          ],
+          [
+            -97.74538555155499,
+            30.268520118879085
+          ],
+          [
+            -97.74536804936389,
+            30.268567909772752
+          ],
+          [
+            -97.74535137948887,
+            30.268613425529782
+          ],
+          [
+            -97.74534108727147,
+            30.26864152769152
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10410",
+      "blockName": "W 3RD ST 300 SC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "Not listed",
+      "spaces": "2",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "39200",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7467592404437,
+            30.266004590898703
+          ],
+          [
+            -97.74662693782719,
+            30.26596897376091
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10374",
+      "blockName": "W 4TH ST 300 SC",
+      "parkingType": "Passenger Loading Zone",
+      "hours": "Mon-Sat: 7AM-7PM",
+      "timeLimit": "5 min",
+      "spaces": "2",
+      "restrictions": "Passenger Loading Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39182",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74627838401848,
+            30.266886862683567
+          ],
+          [
+            -97.74613317355816,
+            30.26684538902103
+          ]
+        ],
+        [
+          [
+            -97.74627838401848,
+            30.266886862683567
+          ],
+          [
+            -97.74613317355816,
+            30.26684538902103
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10414",
+      "blockName": "W 3RD ST 200 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-4PM",
+      "timeLimit": "3 hr",
+      "spaces": "2",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39209",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74557102289116,
+            30.265706278961392
+          ],
+          [
+            -97.7453989552832,
+            30.26565814323265
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "74848",
+      "blockName": "LAVACA ST 301 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74598911741053,
+            30.26634685789014
+          ],
+          [
+            -97.74592900787219,
+            30.266329488571493
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10162",
+      "blockName": "W 6TH ST 300 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "3",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39147",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7459314803862,
+            30.268856720304015
+          ],
+          [
+            -97.74596444000427,
+            30.268865576401584
+          ],
+          [
+            -97.74603227280377,
+            30.268883802743666
+          ],
+          [
+            -97.74609585740922,
+            30.268900888434683
+          ],
+          [
+            -97.74612292366399,
+            30.26890816099448
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10493",
+      "blockName": "LAVACA ST 201 WC",
+      "parkingType": "Valet Parking Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "9",
+      "restrictions": "Valet Parking Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "valet",
+      "coordinates": [
+        [
+          [
+            -97.74652002121344,
+            30.265495310815595
+          ],
+          [
+            -97.74664608488118,
+            30.265159399734422
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10413",
+      "blockName": "W 3RD ST 200 SC",
+      "parkingType": "Customer Service Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "15 min",
+      "spaces": "1",
+      "restrictions": "Customer Service Zone",
+      "description": "",
+      "mobilePayId": "39209",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74606847927822,
+            30.265845439881293
+          ],
+          [
+            -97.74597803330755,
+            30.265820138218583
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10166",
+      "blockName": "W 6TH ST 200 SC",
+      "parkingType": "Marked ADA Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "3",
+      "restrictions": "Marked ADA Zone",
+      "description": "ADA",
+      "mobilePayId": "39153",
+      "category": "ada",
+      "coordinates": [
+        [
+          [
+            -97.74456904610878,
+            30.268467990656344
+          ],
+          [
+            -97.74463231642605,
+            30.268486465753067
+          ]
+        ],
+        [
+          [
+            -97.74495218874802,
+            30.26857987016847
+          ],
+          [
+            -97.74477759893036,
+            30.26852888909501
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "20797",
+      "blockName": "COLORADO ST 701 WC",
+      "parkingType": "Customer Service Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "15 min",
+      "spaces": "2",
+      "restrictions": "Customer Service Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74373465337992,
+            30.269668787994213
+          ],
+          [
+            -97.74374808716037,
+            30.269633614627026
+          ],
+          [
+            -97.7437670944383,
+            30.269583852955805
+          ],
+          [
+            -97.74378080321283,
+            30.269547960563507
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "75066",
+      "blockName": "COLORADO ST 701 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-12MID, Sat: 11AM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39134",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74351442036748,
+            30.26997513569155
+          ],
+          [
+            -97.7434451116665,
+            30.270157963134064
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39733",
+      "blockName": "COLORADO ST 601 WC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tues: 8AM-6PM, Wed-Fri: 8AM-12MID, Sat: 11AM-12MID",
+      "timeLimit": "10 hr",
+      "spaces": "2",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39152",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74393496835476,
+            30.269153450463815
+          ],
+          [
+            -97.74388321058657,
+            30.269283382925668
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10587",
+      "blockName": "W 7TH ST 100 NC",
+      "parkingType": "Valet Parking Zone",
+      "hours": "Sat-Thur: 4PM-12MID, Fri: 10:30AM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "4",
+      "restrictions": "Valet Parking Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39142",
+      "category": "valet",
+      "coordinates": [
+        [
+          [
+            -97.74333446507342,
+            30.26932105018577
+          ],
+          [
+            -97.74336400251362,
+            30.269329786347253
+          ],
+          [
+            -97.74342944067945,
+            30.26934806673036
+          ],
+          [
+            -97.74348964338745,
+            30.269364885041824
+          ],
+          [
+            -97.74355508160001,
+            30.269383165360832
+          ],
+          [
+            -97.7435835764393,
+            30.26939112513887
+          ]
+        ],
+        [
+          [
+            -97.74333446507342,
+            30.26932105018577
+          ],
+          [
+            -97.74336400251362,
+            30.269329786347253
+          ],
+          [
+            -97.74342944067945,
+            30.26934806673036
+          ],
+          [
+            -97.74348964338745,
+            30.269364885041824
+          ],
+          [
+            -97.74355508160001,
+            30.269383165360832
+          ],
+          [
+            -97.7435835764393,
+            30.26939112513887
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "75164",
+      "blockName": "COLORADO ST 501 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74420400756694,
+            30.268048435538546
+          ],
+          [
+            -97.7443658808496,
+            30.267622915749705
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10579",
+      "blockName": "W 7TH ST 200 NC",
+      "parkingType": "Customer Service Zone",
+      "hours": "Mon-Sat: 7AM-7PM",
+      "timeLimit": "15 min",
+      "spaces": "2",
+      "restrictions": "Customer Service Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39135",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.7446790433915,
+            30.269672120301404
+          ],
+          [
+            -97.74452704897813,
+            30.26962818069015
+          ]
+        ],
+        [
+          [
+            -97.7446790433915,
+            30.269672120301404
+          ],
+          [
+            -97.74452704897813,
+            30.26962818069015
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10173",
+      "blockName": "W 6TH ST 100 SC",
+      "parkingType": "Time Limited Parking",
+      "hours": "Mon-Sun: 11PM-4:30PM",
+      "timeLimit": "15 min",
+      "spaces": "3",
+      "restrictions": "Time Limited Parking,Valet Parking Zone",
+      "description": "",
+      "mobilePayId": "39161",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7432901145202,
+            30.268101646588953
+          ],
+          [
+            -97.74348532195195,
+            30.268158486664362
+          ]
+        ],
+        [
+          [
+            -97.7432901145202,
+            30.268101646588953
+          ],
+          [
+            -97.74348532195195,
+            30.268158486664362
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "75162",
+      "blockName": "COLORADO ST 501 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74411757289917,
+            30.268275648055393
+          ],
+          [
+            -97.74409770184889,
+            30.268327864725123
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10171",
+      "blockName": "W 6TH ST 200 SC",
+      "parkingType": "Customer Service Zone",
+      "hours": "Mon-Sat: 7AM-7PM",
+      "timeLimit": "15 min",
+      "spaces": "1",
+      "restrictions": "Customer Service Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39153",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74448682569854,
+            30.26844398118933
+          ],
+          [
+            -97.74439675584979,
+            30.26841767993603
+          ]
+        ],
+        [
+          [
+            -97.74448682569854,
+            30.26844398118933
+          ],
+          [
+            -97.74439675584979,
+            30.26841767993603
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10589",
+      "blockName": "W 7TH ST 100 NC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "6",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39142",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74269453618862,
+            30.26913760713654
+          ],
+          [
+            -97.74272966340284,
+            30.269147497763804
+          ],
+          [
+            -97.74279506340825,
+            30.269165913055247
+          ],
+          [
+            -97.74286046239948,
+            30.26918432829229
+          ],
+          [
+            -97.74293313120205,
+            30.269204789893408
+          ],
+          [
+            -97.74299246970921,
+            30.269221498029584
+          ],
+          [
+            -97.74304579205875,
+            30.269236511737592
+          ],
+          [
+            -97.74307372694489,
+            30.269244377295475
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "38625",
+      "blockName": "COLORADO ST 701 WC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74364084702465,
+            30.269944120222785
+          ],
+          [
+            -97.743667372305,
+            30.269873943443898
+          ]
+        ],
+        [
+          [
+            -97.74356038293848,
+            30.270159851722294
+          ],
+          [
+            -97.74353997049515,
+            30.27021385574992
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10588",
+      "blockName": "W 7TH ST 100 NC",
+      "parkingType": "Customer Service Zone",
+      "hours": "Mon-Sat: 7AM-7PM",
+      "timeLimit": "15 min",
+      "spaces": "2",
+      "restrictions": "Customer Service Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39142",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74319532625334,
+            30.26928166848124
+          ],
+          [
+            -97.7432334600956,
+            30.26929232898547
+          ],
+          [
+            -97.74329889168756,
+            30.269310620131467
+          ],
+          [
+            -97.74333446507342,
+            30.26932105018577
+          ]
+        ],
+        [
+          [
+            -97.74319532625334,
+            30.26928166848124
+          ],
+          [
+            -97.7432334600956,
+            30.26929232898547
+          ],
+          [
+            -97.74329889168756,
+            30.269310620131467
+          ],
+          [
+            -97.74333446507342,
+            30.26932105018577
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10719",
+      "blockName": "COLORADO ST 701 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-4PM, Wed-Thu: 8AM-10:30AM & 10PM-12MID, Fri: 8AM-10:30AM & 10PM-12MID, Sat 11AM-4PM & 10PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "9",
+      "restrictions": "Paystation Zone,Valet Parking Zone",
+      "description": "",
+      "mobilePayId": "39134",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74355948383807,
+            30.269856262499502
+          ],
+          [
+            -97.74369620274948,
+            30.269495613203667
+          ]
+        ],
+        [
+          [
+            -97.74355948383807,
+            30.269856262499502
+          ],
+          [
+            -97.74369620274948,
+            30.269495613203667
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10580",
+      "blockName": "W 7TH ST 200 NC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "10 hr",
+      "spaces": "10",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39135",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74452704897813,
+            30.26962818069015
+          ],
+          [
+            -97.74392967141176,
+            30.269458063113024
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10581",
+      "blockName": "COLORADO ST 601 EC",
+      "parkingType": "Passenger Loading Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "5 min",
+      "spaces": "2",
+      "restrictions": "Passenger Loading Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74379696794541,
+            30.26911267032901
+          ],
+          [
+            -97.74376180967195,
+            30.269204659097436
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "38627",
+      "blockName": "W 8TH ST 200 SC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "30 min",
+      "spaces": "13",
+      "restrictions": "Commercial Service Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74370079391673,
+            30.26986899281017
+          ],
+          [
+            -97.7444967965131,
+            30.270095673324477
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10170",
+      "blockName": "W 6TH ST 100 NC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-12MID, Sat: 11AM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "39161",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7436109579129,
+            30.268343144598028
+          ],
+          [
+            -97.74382253195112,
+            30.26840074535245
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "75087",
+      "blockName": "W 7TH ST 200 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-12MID, Sat: 11AM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "6",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39135",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74414401811357,
+            30.269400364034883
+          ],
+          [
+            -97.7439785080428,
+            30.269354835939122
+          ]
+        ],
+        [
+          [
+            -97.74472502747447,
+            30.269560182678532
+          ],
+          [
+            -97.74448821771983,
+            30.269495043468222
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10240",
+      "blockName": "COLORADO ST 501 EC",
+      "parkingType": "Valet Parking Zone",
+      "hours": "Mon-Sun: 4PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "4",
+      "restrictions": "Valet Parking Zone,Commercial Service Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "valet",
+      "coordinates": [
+        [
+          [
+            -97.74411757289917,
+            30.268275648055393
+          ],
+          [
+            -97.74420400756694,
+            30.268048435538546
+          ]
+        ],
+        [
+          [
+            -97.74411757289917,
+            30.268275648055393
+          ],
+          [
+            -97.74420400756694,
+            30.268048435538546
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "40559",
+      "blockName": "W 7TH ST 100 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tues: 8AM-6PM, Wed-Fri: 8AM-Mid, Sat: 11AM-12MID",
+      "timeLimit": "10 hr",
+      "spaces": "6",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39142",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74274319013378,
+            30.268989823615687
+          ],
+          [
+            -97.7431509134469,
+            30.26909704048362
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "75088",
+      "blockName": "W 7TH ST 200 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-4:30PM, Wed: 8AM-4:30PM & 11PM-12MID, Thu-Fri: 8AM-4:30PM & 11-12MID, Sat: 11AM-4:30PM & 11PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Paystation Zone,Valet Parking Zone",
+      "description": "",
+      "mobilePayId": "39135",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74448821771983,
+            30.269495043468222
+          ],
+          [
+            -97.74428065561696,
+            30.269437949029733
+          ]
+        ],
+        [
+          [
+            -97.74448821771983,
+            30.269495043468222
+          ],
+          [
+            -97.74428065561696,
+            30.269437949029733
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10582",
+      "blockName": "COLORADO ST 601 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-12MID, Sat: 11AM-12MID",
+      "timeLimit": "10 hr",
+      "spaces": "8",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39152",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74391142764613,
+            30.26881320000052
+          ],
+          [
+            -97.74401523654353,
+            30.268541595211925
+          ]
+        ],
+        [
+          [
+            -97.74388150415766,
+            30.26889149147229
+          ],
+          [
+            -97.74381168212608,
+            30.269074172442387
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10163",
+      "blockName": "W 6TH ST 300 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "5",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39147",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74540098212054,
+            30.26870317620278
+          ],
+          [
+            -97.74542562089115,
+            30.268709868404756
+          ],
+          [
+            -97.74549225620676,
+            30.26872796798424
+          ],
+          [
+            -97.74555668196946,
+            30.268745467062608
+          ],
+          [
+            -97.74562578905078,
+            30.26876423820431
+          ],
+          [
+            -97.74568916321776,
+            30.26878145159182
+          ],
+          [
+            -97.74572365693017,
+            30.268790820583185
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10172",
+      "blockName": "W 6TH ST 100 SC",
+      "parkingType": "Valet Parking Zone",
+      "hours": "Mon-Sun: 4:30PM-11PM",
+      "timeLimit": "Not listed",
+      "spaces": "7",
+      "restrictions": "Valet Parking Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39161",
+      "category": "valet",
+      "coordinates": [
+        [
+          [
+            -97.74398408689602,
+            30.268310619719067
+          ],
+          [
+            -97.74395270560174,
+            30.268301572122514
+          ],
+          [
+            -97.74389340599613,
+            30.268284475398765
+          ],
+          [
+            -97.74382530716774,
+            30.268264841196643
+          ],
+          [
+            -97.74376628924148,
+            30.268247825000138
+          ],
+          [
+            -97.74370242195148,
+            30.26822941049419
+          ],
+          [
+            -97.74363982039311,
+            30.268211361720272
+          ],
+          [
+            -97.74357985349377,
+            30.268194071796692
+          ],
+          [
+            -97.74356941508184,
+            30.268191062660055
+          ]
+        ],
+        [
+          [
+            -97.74398408689602,
+            30.268310619719067
+          ],
+          [
+            -97.74395270560174,
+            30.268301572122514
+          ],
+          [
+            -97.74389340599613,
+            30.268284475398765
+          ],
+          [
+            -97.74382530716774,
+            30.268264841196643
+          ],
+          [
+            -97.74376628924148,
+            30.268247825000138
+          ],
+          [
+            -97.74370242195148,
+            30.26822941049419
+          ],
+          [
+            -97.74363982039311,
+            30.268211361720272
+          ],
+          [
+            -97.74357985349377,
+            30.268194071796692
+          ],
+          [
+            -97.74356941508184,
+            30.268191062660055
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "38809",
+      "blockName": "W 7TH ST 100 SC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74319041374434,
+            30.269078697599653
+          ],
+          [
+            -97.74322715108542,
+            30.26897343768151
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "75166",
+      "blockName": "COLORADO ST 501 WC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74451627065447,
+            30.267666021010168
+          ],
+          [
+            -97.74424809881783,
+            30.268370972232038
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10165",
+      "blockName": "W 6TH ST 200 SC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sat: 7AM-7PM",
+      "timeLimit": "30 min",
+      "spaces": "1",
+      "restrictions": "Commercial Service Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39153",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74495218874802,
+            30.26857987016847
+          ],
+          [
+            -97.74505727093907,
+            30.268610554659983
+          ]
+        ],
+        [
+          [
+            -97.74495218874802,
+            30.26857987016847
+          ],
+          [
+            -97.74505727093907,
+            30.268610554659983
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "75089",
+      "blockName": "W 7TH ST 200 SC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.7439785080428,
+            30.269354835939122
+          ],
+          [
+            -97.74391040508037,
+            30.26933610224931
+          ]
+        ],
+        [
+          [
+            -97.74428065561696,
+            30.269437949029733
+          ],
+          [
+            -97.74414401811357,
+            30.269400364034883
+          ]
+        ],
+        [
+          [
+            -97.74472502747447,
+            30.269560182678532
+          ],
+          [
+            -97.74478405789002,
+            30.26957641994749
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "40358",
+      "blockName": "LAVACA ST 601 WC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74522733554561,
+            30.2688641593251
+          ],
+          [
+            -97.74524577686692,
+            30.26881154906454
+          ]
+        ],
+        [
+          [
+            -97.7451351285886,
+            30.2691272123946
+          ],
+          [
+            -97.74511668712174,
+            30.269179823542306
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "38623",
+      "blockName": "LAVACA ST 701 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74460352086405,
+            30.270082658478255
+          ],
+          [
+            -97.74371560579458,
+            30.26982980390593
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "40383",
+      "blockName": "COLORADO ST 601 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74401523654353,
+            30.268541595211925
+          ],
+          [
+            -97.74403112217675,
+            30.268500033166873
+          ]
+        ],
+        [
+          [
+            -97.74391142764613,
+            30.26881320000052
+          ],
+          [
+            -97.74388150415766,
+            30.26889149147229
+          ]
+        ],
+        [
+          [
+            -97.74381168212608,
+            30.269074172442387
+          ],
+          [
+            -97.74379696794541,
+            30.26911267032901
+          ]
+        ],
+        [
+          [
+            -97.74376180967195,
+            30.269204659097436
+          ],
+          [
+            -97.74374675550318,
+            30.2692440488401
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "38621",
+      "blockName": "W 7TH ST 200 NC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74392967141176,
+            30.269458063113024
+          ],
+          [
+            -97.74387831149753,
+            30.26944343683795
+          ]
+        ],
+        [
+          [
+            -97.7446790433915,
+            30.269672120301404
+          ],
+          [
+            -97.74472085122198,
+            30.269684025819792
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10578",
+      "blockName": "LAVACA ST 601 WC",
+      "parkingType": "Valet Parking Zone",
+      "hours": "Sun-Thurs: 4:30PM-11PM, Fr-Sat: 4:30-12:00MID",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Valet Parking Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "39146",
+      "category": "valet",
+      "coordinates": [
+        [
+          [
+            -97.7451351285886,
+            30.2691272123946
+          ],
+          [
+            -97.74522733554561,
+            30.2688641593251
+          ]
+        ],
+        [
+          [
+            -97.7451351285886,
+            30.2691272123946
+          ],
+          [
+            -97.74522733554561,
+            30.2688641593251
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10161",
+      "blockName": "W 6TH ST 300 NC",
+      "parkingType": "Passenger Loading Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "5 min",
+      "spaces": "3",
+      "restrictions": "Passenger Loading Zone",
+      "description": "",
+      "mobilePayId": "39147",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74580911041843,
+            30.268988299158185
+          ],
+          [
+            -97.74562835405351,
+            30.268937311141027
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10167",
+      "blockName": "W 6TH ST 200 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39153",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74456935555416,
+            30.268468080826022
+          ],
+          [
+            -97.74448682569854,
+            30.26844398118933
+          ]
+        ],
+        [
+          [
+            -97.74463231642605,
+            30.268486465753067
+          ],
+          [
+            -97.74477759893036,
+            30.26852888909501
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10721",
+      "blockName": "COLORADO ST 701 WC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "5",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39134",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74356038293848,
+            30.270159851722294
+          ],
+          [
+            -97.74357267118012,
+            30.270126579910627
+          ],
+          [
+            -97.7435900104725,
+            30.27007963504416
+          ],
+          [
+            -97.74361145704025,
+            30.270021568816766
+          ],
+          [
+            -97.74364084702465,
+            30.269944120222785
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10164",
+      "blockName": "W 6TH ST 200 NC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "4",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "39153",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74459758900434,
+            30.268643100819883
+          ],
+          [
+            -97.74464142954355,
+            30.268655401157968
+          ],
+          [
+            -97.74470517837811,
+            30.268673287631675
+          ],
+          [
+            -97.74477476818528,
+            30.268692812517838
+          ],
+          [
+            -97.74483050010927,
+            30.26870844895255
+          ],
+          [
+            -97.74486035176126,
+            30.2687168238647
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10584",
+      "blockName": "W 7TH ST 100 SC",
+      "parkingType": "Bus Stop",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "0",
+      "restrictions": "Bus Stop",
+      "description": "",
+      "mobilePayId": "39142",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74365223061429,
+            30.26924603747091
+          ],
+          [
+            -97.74335188919821,
+            30.269163568465117
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37859",
+      "blockName": "S CONGRESS AVE 1800 WC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "4",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40016",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75141705497019,
+            30.24531658804543
+          ],
+          [
+            -97.75133167971441,
+            30.245552688421565
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "40873",
+      "blockName": "W ANNIE ST 100 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-5PM , Sun: 1PM-5PM",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40152",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75205483165237,
+            30.24635615184125
+          ],
+          [
+            -97.75184380445012,
+            30.246297188020694
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39880",
+      "blockName": "W ELIZABETH ST 100 NC",
+      "parkingType": "Passenger Loading Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "5 min",
+      "spaces": "3",
+      "restrictions": "Passenger Loading Zone,Customer Service Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.75086427739313,
+            30.2492173937747
+          ],
+          [
+            -97.75065799576144,
+            30.249159699510976
+          ]
+        ],
+        [
+          [
+            -97.75086427739313,
+            30.2492173937747
+          ],
+          [
+            -97.75065799576144,
+            30.249159699510976
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37755",
+      "blockName": "S CONGRESS AVE 1404 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "3 hr",
+      "spaces": "14",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40007",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74966645936192,
+            30.24922414692525
+          ],
+          [
+            -97.74949268231836,
+            30.249687904687036
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "40883",
+      "blockName": "W ANNIE ST 100 NC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.7511993627042,
+            30.24620572443225
+          ],
+          [
+            -97.75113207270633,
+            30.246186922267867
+          ]
+        ],
+        [
+          [
+            -97.75160314660656,
+            30.246340471587693
+          ],
+          [
+            -97.751553760874,
+            30.24632667210702
+          ]
+        ],
+        [
+          [
+            -97.7520361103621,
+            30.246461447423513
+          ],
+          [
+            -97.75194566986936,
+            30.246436176854264
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37869",
+      "blockName": "S CONGRESS AVE 1800 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "4",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40015",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75114797559797,
+            30.24525062205904
+          ],
+          [
+            -97.75109901754433,
+            30.24538136574223
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "51939",
+      "blockName": "S CONGRESS AVE 1800 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.75109901754433,
+            30.24538136574223
+          ],
+          [
+            -97.75103047732244,
+            30.24556440581228
+          ]
+        ],
+        [
+          [
+            -97.75096683131984,
+            30.245734372179847
+          ],
+          [
+            -97.75087870629494,
+            30.245969709426873
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "13568",
+      "blockName": "W ELIZABETH ST 100 SC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "30 min",
+      "spaces": "3",
+      "restrictions": "Commercial Service Zone,Paystation Zone",
+      "description": "",
+      "mobilePayId": "40030",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.75054958948044,
+            30.249003003829237
+          ],
+          [
+            -97.7503373851932,
+            30.24894399312879
+          ]
+        ],
+        [
+          [
+            -97.75054958948044,
+            30.249003003829237
+          ],
+          [
+            -97.7503373851932,
+            30.24894399312879
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10417",
+      "blockName": "COLORADO ST 301 WC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "3",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39208",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74517105199405,
+            30.265848419283575
+          ],
+          [
+            -97.74515890560987,
+            30.26588047321511
+          ],
+          [
+            -97.74513399743809,
+            30.26594620909964
+          ],
+          [
+            -97.74510820774591,
+            30.26601427055245
+          ],
+          [
+            -97.74509863201222,
+            30.26603954027361
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "69197",
+      "blockName": "W 3RD ST 200 SC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.7456162457642,
+            30.265718929944207
+          ],
+          [
+            -97.74557102289116,
+            30.265706278961392
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10367",
+      "blockName": "W 4TH ST 200 SC",
+      "parkingType": "Police Only",
+      "hours": "Mon-Sun: 7PM-7AM",
+      "timeLimit": "Not listed",
+      "spaces": "1",
+      "restrictions": "Police Only,Commercial Service Zone",
+      "description": "",
+      "mobilePayId": "39188",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74576998320838,
+            30.266748199926667
+          ],
+          [
+            -97.74570565389418,
+            30.26673021471339
+          ]
+        ],
+        [
+          [
+            -97.74576998320838,
+            30.266748199926667
+          ],
+          [
+            -97.74570565389418,
+            30.26673021471339
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39042",
+      "blockName": "LAVACA ST 301 EC",
+      "parkingType": "Bus Stop",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "Bus Stop",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.7458759958205,
+            30.266744762511344
+          ],
+          [
+            -97.74614014973542,
+            30.266024229465305
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10368",
+      "blockName": "W 4TH ST 200 SC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "2",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "39188",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74576998320838,
+            30.266748199926667
+          ],
+          [
+            -97.74582625733122,
+            30.26676393261765
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "10411",
+      "blockName": "W 3RD ST 300 NC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-Midnight, Sat: 11AM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "2",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "39200",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74642603093622,
+            30.26606577765594
+          ],
+          [
+            -97.7464588030687,
+            30.26607492402067
+          ],
+          [
+            -97.74651639314799,
+            30.26609099789884
+          ],
+          [
+            -97.74655064203712,
+            30.266102565256187
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "74850",
+      "blockName": "LAVACA ST 301 EC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "30 min",
+      "spaces": "11",
+      "restrictions": "Commercial Service Zone",
+      "description": "Commercial Zone",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74592900787219,
+            30.266329488571493
+          ],
+          [
+            -97.74520770350736,
+            30.26612105111073
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "74852",
+      "blockName": "COLORADO ST 301 WC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74520770350736,
+            30.26612105111073
+          ],
+          [
+            -97.74511753965349,
+            30.266094995671
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "19076",
+      "blockName": "W 3RD ST 200 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Fri: 8AM-2PM, Sat: 11AM-2PM",
+      "timeLimit": "3 hr",
+      "spaces": "5",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39209",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74597803330755,
+            30.265820138218583
+          ],
+          [
+            -97.7456162457642,
+            30.265718929944207
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "38550",
+      "blockName": "W 4TH ST 200 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Tue: 8AM-6PM, Wed-Fri: 8AM-12MID, Sat: 11AM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "9",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "39188",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74560132708834,
+            30.266701047470868
+          ],
+          [
+            -97.74501130670798,
+            30.266538695375104
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39887",
+      "blockName": "W ELIZABETH ST 100 SC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.75066537303648,
+            30.24905578875235
+          ],
+          [
+            -97.7506058572477,
+            30.249039986343586
+          ]
+        ],
+        [
+          [
+            -97.7509979520497,
+            30.249149019318214
+          ],
+          [
+            -97.75105827448877,
+            30.249165793378534
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "13556",
+      "blockName": "E ELIZABETH ST 101 NC",
+      "parkingType": "Marked ADA Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "1",
+      "restrictions": "Marked ADA Zone",
+      "description": "ADA",
+      "mobilePayId": "",
+      "category": "ada",
+      "coordinates": [
+        [
+          [
+            -97.74943629522787,
+            30.24881429691775
+          ],
+          [
+            -97.74931478787904,
+            30.24878318689373
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37875",
+      "blockName": "S CONGRESS AVE 1800 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "2",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40015",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75103047732244,
+            30.24556440581228
+          ],
+          [
+            -97.75100322532482,
+            30.245637180467764
+          ]
+        ],
+        [
+          [
+            -97.75096683131984,
+            30.245734372179847
+          ],
+          [
+            -97.75098151895081,
+            30.245695149453656
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37786",
+      "blockName": "S CONGRESS AVE 1500 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "3 hr",
+      "spaces": "15",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40009",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75009536135616,
+            30.248054804039633
+          ],
+          [
+            -97.74991022738318,
+            30.248572916600647
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39886",
+      "blockName": "W ELIZABETH ST 100 SC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-5PM , Sun: 1PM-5PM",
+      "timeLimit": "Not listed",
+      "spaces": "5",
+      "restrictions": "Paystation Zone,No Parking",
+      "description": "",
+      "mobilePayId": "40306",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7509979520497,
+            30.249149019318214
+          ],
+          [
+            -97.75066537303648,
+            30.24905578875235
+          ]
+        ],
+        [
+          [
+            -97.7509979520497,
+            30.249149019318214
+          ],
+          [
+            -97.75066537303648,
+            30.24905578875235
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "40871",
+      "blockName": "W ANNIE ST 100 SC",
+      "parkingType": "Residential Parking Permit",
+      "hours": "Mon-Sun: 6PM-8AM",
+      "timeLimit": "All Day",
+      "spaces": "3",
+      "restrictions": "Residential Parking Permit",
+      "description": "RPP Area 8 Permit",
+      "mobilePayId": "",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75163277649146,
+            30.246238222930025
+          ],
+          [
+            -97.75184380445012,
+            30.246297188020694
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39897",
+      "blockName": "W ELIZABETH ST 100 SC",
+      "parkingType": "Bicycle Parking Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "13",
+      "restrictions": "Bicycle Parking Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.7503373851932,
+            30.24894399312879
+          ],
+          [
+            -97.7501987797047,
+            30.24890544862773
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37826",
+      "blockName": "S CONGRESS AVE 1700 WC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "3 hr",
+      "spaces": "19",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40014",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75106653666005,
+            30.246268484611576
+          ],
+          [
+            -97.7508168474268,
+            30.246935274608067
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37743",
+      "blockName": "S CONGRESS AVE 1404 WC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "3 hr",
+      "spaces": "10",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7498391260716,
+            30.24955556159484
+          ],
+          [
+            -97.7497117242285,
+            30.249903431779597
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37768",
+      "blockName": "S CONGRESS AVE 1500 WC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "3 hr",
+      "spaces": "14",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40010",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75031338204352,
+            30.248276869533655
+          ],
+          [
+            -97.7501124903215,
+            30.248811343483183
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "58794",
+      "blockName": "S CONGRESS AVE 1700 EC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 11AM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "3",
+      "restrictions": "Mobile Pay",
+      "description": "Mobile Pay Zone",
+      "mobilePayId": "40013",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75053375795726,
+            30.246873279495215
+          ],
+          [
+            -97.75057449904641,
+            30.246769139088748
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39881",
+      "blockName": "W ELIZABETH ST 100 NC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "Not listed",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.7506634669444,
+            30.24913381524224
+          ],
+          [
+            -97.75060317821732,
+            30.249116949635507
+          ]
+        ],
+        [
+          [
+            -97.75087447607257,
+            30.249192845512994
+          ],
+          [
+            -97.75102519660838,
+            30.24923500912635
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "39892",
+      "blockName": "W ELIZABETH ST 100 NC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "10 hr",
+      "spaces": "6",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40030",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7504963670586,
+            30.249106717569195
+          ],
+          [
+            -97.75012947129838,
+            30.249004689813873
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "72302",
+      "blockName": "E ELIZABETH ST 101 NC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Sat: 8AM-Midnight, Sun: 1PM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "5",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "40113",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74917922501675,
+            30.248745928025553
+          ],
+          [
+            -97.7488944317108,
+            30.24866471759092
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37847",
+      "blockName": "S CONGRESS AVE 1700 EC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "9",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40013",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.75079058084062,
+            30.246205046617398
+          ],
+          [
+            -97.75068776707442,
+            30.2464796073497
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "48471",
+      "blockName": "S CONGRESS AVE 1404 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.74971790535902,
+            30.249086487794383
+          ],
+          [
+            -97.74976421234858,
+            30.24896290526037
+          ]
+        ],
+        [
+          [
+            -97.74966645936192,
+            30.24922414692525
+          ],
+          [
+            -97.74968373734428,
+            30.249178037573465
+          ]
+        ],
+        [
+          [
+            -97.74949268231836,
+            30.249687904687036
+          ],
+          [
+            -97.74947798625129,
+            30.249727125303895
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "72309",
+      "blockName": "E ELIZABETH ST 101 SC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sun: 7AM-7PM",
+      "timeLimit": "30 min",
+      "spaces": "2",
+      "restrictions": "Commercial Service Zone,Passenger Loading Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.74970530110623,
+            30.248769759947482
+          ],
+          [
+            -97.74959708224705,
+            30.248740606465958
+          ]
+        ],
+        [
+          [
+            -97.74970530110623,
+            30.248769759947482
+          ],
+          [
+            -97.74959708224705,
+            30.248740606465958
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "58799",
+      "blockName": "S CONGRESS AVE 1700 EC",
+      "parkingType": "No Parking",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "All Day",
+      "spaces": "—",
+      "restrictions": "No Parking",
+      "description": "",
+      "mobilePayId": "",
+      "category": "noparking",
+      "coordinates": [
+        [
+          [
+            -97.75057449904641,
+            30.246769139088748
+          ],
+          [
+            -97.75068776707442,
+            30.2464796073497
+          ]
+        ],
+        [
+          [
+            -97.75057996949724,
+            30.24688339789639
+          ],
+          [
+            -97.7505664552978,
+            30.246917943061877
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "40899",
+      "blockName": "W ANNIE ST 100 NC",
+      "parkingType": "Paystation Zone",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "Not listed",
+      "spaces": "11",
+      "restrictions": "Paystation Zone",
+      "description": "",
+      "mobilePayId": "40152",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.751553760874,
+            30.24632667210702
+          ],
+          [
+            -97.75119200017322,
+            30.24622558898846
+          ]
+        ],
+        [
+          [
+            -97.75194566986936,
+            30.246436176854264
+          ],
+          [
+            -97.75160314660656,
+            30.246340471587693
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37732",
+      "blockName": "S CONGRESS AVE 1404 WC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Sat: 8AM-12MID, Sun: 1PM-12MID",
+      "timeLimit": "3 hr",
+      "spaces": "9",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.74999339440033,
+            30.249144192306616
+          ],
+          [
+            -97.74988670948186,
+            30.249448021264037
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "72312",
+      "blockName": "E ELIZABETH ST 101 SC",
+      "parkingType": "Mobile Pay",
+      "hours": "Mon-Sat: 8AM-Midnight, Sun: 1PM-Midnight",
+      "timeLimit": "3 hr",
+      "spaces": "7",
+      "restrictions": "Mobile Pay",
+      "description": "",
+      "mobilePayId": "40113",
+      "category": "metered",
+      "coordinates": [
+        [
+          [
+            -97.7492677516865,
+            30.248649125109868
+          ],
+          [
+            -97.74904005903431,
+            30.24858416109568
+          ]
+        ],
+        [
+          [
+            -97.7495227232319,
+            30.24871889433911
+          ],
+          [
+            -97.74933813284838,
+            30.2486698746637
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "37865",
+      "blockName": "S CONGRESS AVE 1800 WC",
+      "parkingType": "Commercial Service Zone",
+      "hours": "Mon-Sun: All Day",
+      "timeLimit": "30 min",
+      "spaces": "3",
+      "restrictions": "Commercial Service Zone",
+      "description": "",
+      "mobilePayId": "",
+      "category": "loading",
+      "coordinates": [
+        [
+          [
+            -97.75125104685007,
+            30.245775672306515
+          ],
+          [
+            -97.75118938704861,
+            30.24594618863776
+          ]
+        ]
+      ]
+    }
+  ],
+  "spaces": [
+    {
+      "id": "49846",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26671335570819,
+      "lng": -97.74564535168805
+    },
+    {
+      "id": "19412",
+      "parkingType": "Flex- Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.266856380031513,
+      "lng": -97.74617207752847
+    },
+    {
+      "id": "38556",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.266651195750256,
+      "lng": -97.74542015482622
+    },
+    {
+      "id": "38555",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.266667813018874,
+      "lng": -97.74548054555945
+    },
+    {
+      "id": "38554",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26668443025912,
+      "lng": -97.74554093631343
+    },
+    {
+      "id": "68995",
+      "parkingType": "Flex- Time Limited Parking",
+      "category": "metered",
+      "lat": 30.26811913623274,
+      "lng": -97.74335017887122
+    },
+    {
+      "id": "68996",
+      "parkingType": "Flex- Time Limited Parking",
+      "category": "metered",
+      "lat": 30.268136624925546,
+      "lng": -97.74341024222903
+    },
+    {
+      "id": "68997",
+      "parkingType": "Flex- Time Limited Parking",
+      "category": "metered",
+      "lat": 30.268154114513113,
+      "lng": -97.74347030662337
+    },
+    {
+      "id": "49846",
+      "parkingType": "Flex- Pedicab Zone",
+      "category": "loading",
+      "lat": 30.26671335570819,
+      "lng": -97.74564535168805
+    },
+    {
+      "id": "19412",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.266856380031513,
+      "lng": -97.74617207752847
+    },
+    {
+      "id": "75158",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268223429453247,
+      "lng": -97.74413743774289
+    },
+    {
+      "id": "75159",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268171210848113,
+      "lng": -97.74415730256504
+    },
+    {
+      "id": "75160",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.2681189922401,
+      "lng": -97.74417716736569
+    },
+    {
+      "id": "75161",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26806677360821,
+      "lng": -97.74419703110591
+    },
+    {
+      "id": "55710",
+      "parkingType": "Flex- Police Only",
+      "category": "noparking",
+      "lat": 30.266738949627793,
+      "lng": -97.74573689871734
+    },
+    {
+      "id": "20047",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26819407179673,
+      "lng": -97.74357985349353
+    },
+    {
+      "id": "20045",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26822941049419,
+      "lng": -97.74370242195145
+    },
+    {
+      "id": "20046",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268211361720297,
+      "lng": -97.74363982039338
+    },
+    {
+      "id": "68995",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26811913623274,
+      "lng": -97.74335017887122
+    },
+    {
+      "id": "68996",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268136624925546,
+      "lng": -97.74341024222903
+    },
+    {
+      "id": "68997",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268154114513113,
+      "lng": -97.74347030662337
+    },
+    {
+      "id": "75158",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.268223429453247,
+      "lng": -97.74413743774289
+    },
+    {
+      "id": "75159",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.268171210848113,
+      "lng": -97.74415730256504
+    },
+    {
+      "id": "75160",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.2681189922401,
+      "lng": -97.74417716736569
+    },
+    {
+      "id": "75161",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26806677360821,
+      "lng": -97.74419703110591
+    },
+    {
+      "id": "20047",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26819407179673,
+      "lng": -97.74357985349353
+    },
+    {
+      "id": "20045",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26822941049419,
+      "lng": -97.74370242195145
+    },
+    {
+      "id": "20046",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268211361720297,
+      "lng": -97.74363982039338
+    },
+    {
+      "id": "55710",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266738949627793,
+      "lng": -97.74573689871734
+    },
+    {
+      "id": "20282",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269236511737567,
+      "lng": -97.74304579205892
+    },
+    {
+      "id": "20280",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269204789893447,
+      "lng": -97.74293313120202
+    },
+    {
+      "id": "20281",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26922149802957,
+      "lng": -97.74299246970875
+    },
+    {
+      "id": "20283",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269184328292265,
+      "lng": -97.74286046239979
+    },
+    {
+      "id": "38631",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269996351381163,
+      "lng": -97.74362102592062
+    },
+    {
+      "id": "38633",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.270101019707614,
+      "lng": -97.74358211205384
+    },
+    {
+      "id": "38632",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.270048652530917,
+      "lng": -97.7436014534524
+    },
+    {
+      "id": "20765",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.270009180054632,
+      "lng": -97.7435015146915
+    },
+    {
+      "id": "20764",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.270065777061163,
+      "lng": -97.74348005861529
+    },
+    {
+      "id": "20038",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.268351373052912,
+      "lng": -97.74364118336085
+    },
+    {
+      "id": "20040",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.268388623054364,
+      "lng": -97.74377800490728
+    },
+    {
+      "id": "20039",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.268367830801207,
+      "lng": -97.74370163216949
+    },
+    {
+      "id": "20287",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269364885041785,
+      "lng": -97.7434896433871
+    },
+    {
+      "id": "20286",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269383165360807,
+      "lng": -97.74355508160029
+    },
+    {
+      "id": "20288",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269348066730394,
+      "lng": -97.74342944067907
+    },
+    {
+      "id": "20289",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269329786347242,
+      "lng": -97.74336400251343
+    },
+    {
+      "id": "75065",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26954284353686,
+      "lng": -97.74367829875305
+    },
+    {
+      "id": "75060",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269804025561953,
+      "lng": -97.74357928638955
+    },
+    {
+      "id": "75061",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269751789523422,
+      "lng": -97.74359908889544
+    },
+    {
+      "id": "75062",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26969955258016,
+      "lng": -97.7436188914041
+    },
+    {
+      "id": "75063",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269647316535877,
+      "lng": -97.74363869386713
+    },
+    {
+      "id": "75064",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269595079586882,
+      "lng": -97.74365849633287
+    },
+    {
+      "id": "75065",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26954284353686,
+      "lng": -97.74367829875305
+    },
+    {
+      "id": "75060",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269804025561953,
+      "lng": -97.74357928638955
+    },
+    {
+      "id": "75061",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269751789523422,
+      "lng": -97.74359908889544
+    },
+    {
+      "id": "75062",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26969955258016,
+      "lng": -97.7436188914041
+    },
+    {
+      "id": "75063",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269647316535877,
+      "lng": -97.74363869386713
+    },
+    {
+      "id": "75064",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269595079586882,
+      "lng": -97.74365849633287
+    },
+    {
+      "id": "20043",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268264841196643,
+      "lng": -97.743825307168
+    },
+    {
+      "id": "20044",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268247825000163,
+      "lng": -97.74376628924156
+    },
+    {
+      "id": "20287",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269364885041785,
+      "lng": -97.7434896433871
+    },
+    {
+      "id": "20286",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269383165360807,
+      "lng": -97.74355508160029
+    },
+    {
+      "id": "20288",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269348066730394,
+      "lng": -97.74342944067907
+    },
+    {
+      "id": "20289",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269329786347242,
+      "lng": -97.74336400251343
+    },
+    {
+      "id": "40395",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269037442128102,
+      "lng": -97.74382572099475
+    },
+    {
+      "id": "20043",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268264841196643,
+      "lng": -97.743825307168
+    },
+    {
+      "id": "20044",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268247825000163,
+      "lng": -97.74376628924156
+    },
+    {
+      "id": "20290",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.269310620131442,
+      "lng": -97.74329889168715
+    },
+    {
+      "id": "20291",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.26929232898547,
+      "lng": -97.74323346009591
+    },
+    {
+      "id": "20290",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269310620131442,
+      "lng": -97.74329889168715
+    },
+    {
+      "id": "20291",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26929232898547,
+      "lng": -97.74323346009591
+    },
+    {
+      "id": "40397",
+      "parkingType": "Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.269126366750058,
+      "lng": -97.74379173337803
+    },
+    {
+      "id": "40398",
+      "parkingType": "Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.269178561956668,
+      "lng": -97.74377178458404
+    },
+    {
+      "id": "40563",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269033263409625,
+      "lng": -97.74290838291373
+    },
+    {
+      "id": "40560",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269081096714274,
+      "lng": -97.74309028103112
+    },
+    {
+      "id": "40561",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269065152014463,
+      "lng": -97.7430296486597
+    },
+    {
+      "id": "40562",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269049208166802,
+      "lng": -97.74296901524508
+    },
+    {
+      "id": "20778",
+      "parkingType": "Customer Service Zone",
+      "category": "loading",
+      "lat": 30.269633614627015,
+      "lng": -97.74374808716051
+    },
+    {
+      "id": "20779",
+      "parkingType": "Customer Service Zone",
+      "category": "loading",
+      "lat": 30.26958385295578,
+      "lng": -97.74376709443808
+    },
+    {
+      "id": "73897",
+      "parkingType": "Flex- Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.249166807031106,
+      "lng": -97.75068340867016
+    },
+    {
+      "id": "73896",
+      "parkingType": "Flex- Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.24918366901366,
+      "lng": -97.75074369857766
+    },
+    {
+      "id": "73895",
+      "parkingType": "Flex- Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.24920053184877,
+      "lng": -97.75080398744333
+    },
+    {
+      "id": "37733",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.24915646116039,
+      "lng": -97.74998908654653
+    },
+    {
+      "id": "37734",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249189369234347,
+      "lng": -97.74997753111148
+    },
+    {
+      "id": "37735",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249222822974254,
+      "lng": -97.74996578438254
+    },
+    {
+      "id": "37736",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249257309803482,
+      "lng": -97.74995367533963
+    },
+    {
+      "id": "37737",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.24928903874585,
+      "lng": -97.74994253390322
+    },
+    {
+      "id": "37738",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249322068671844,
+      "lng": -97.74993093568138
+    },
+    {
+      "id": "37739",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.24936073171466,
+      "lng": -97.7499173595842
+    },
+    {
+      "id": "37740",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249398499671347,
+      "lng": -97.74990409843865
+    },
+    {
+      "id": "37741",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.24943369520975,
+      "lng": -97.74989173965693
+    },
+    {
+      "id": "39906",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249024916031196,
+      "lng": -97.7502022043567
+    },
+    {
+      "id": "39907",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249008141568115,
+      "lng": -97.75014188215398
+    },
+    {
+      "id": "72363",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248622705501656,
+      "lng": -97.75018339396834
+    },
+    {
+      "id": "72367",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248748464167033,
+      "lng": -97.75013612524765
+    },
+    {
+      "id": "72368",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24877990427655,
+      "lng": -97.7501243077765
+    },
+    {
+      "id": "39898",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.248986229529716,
+      "lng": -97.75048926723113
+    },
+    {
+      "id": "39899",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.248969454320896,
+      "lng": -97.75042894606567
+    },
+    {
+      "id": "39137",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.24963091878276,
+      "lng": -97.74981152752146
+    },
+    {
+      "id": "39138",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.24959685442237,
+      "lng": -97.7498240026399
+    },
+    {
+      "id": "39139",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249562790081818,
+      "lng": -97.74983647878828
+    },
+    {
+      "id": "39898",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.248986229529716,
+      "lng": -97.75048926723113
+    },
+    {
+      "id": "39915",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.24909832797984,
+      "lng": -97.75081712256389
+    },
+    {
+      "id": "39916",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.249081431090072,
+      "lng": -97.75075684506406
+    },
+    {
+      "id": "39917",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.24906453419286,
+      "lng": -97.75069656862412
+    },
+    {
+      "id": "39915",
+      "parkingType": "Flex- No Parking",
+      "category": "noparking",
+      "lat": 30.24909832797984,
+      "lng": -97.75081712256389
+    },
+    {
+      "id": "39917",
+      "parkingType": "Flex- No Parking",
+      "category": "noparking",
+      "lat": 30.24906453419286,
+      "lng": -97.75069656862412
+    },
+    {
+      "id": "73897",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.249166807031106,
+      "lng": -97.75068340867016
+    },
+    {
+      "id": "73896",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.24918366901366,
+      "lng": -97.75074369857766
+    },
+    {
+      "id": "73895",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.24920053184877,
+      "lng": -97.75080398744333
+    },
+    {
+      "id": "58797",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.246795174642386,
+      "lng": -97.75056431377001
+    },
+    {
+      "id": "51964",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24665049702687,
+      "lng": -97.75092348793714
+    },
+    {
+      "id": "51965",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246683836692313,
+      "lng": -97.75091100283053
+    },
+    {
+      "id": "51966",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246717175475652,
+      "lng": -97.75089851877816
+    },
+    {
+      "id": "51967",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246750515138793,
+      "lng": -97.7508860336543
+    },
+    {
+      "id": "51968",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24678385482177,
+      "lng": -97.75087354956057
+    },
+    {
+      "id": "51969",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246817194503564,
+      "lng": -97.75086106545831
+    },
+    {
+      "id": "51970",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246850534163347,
+      "lng": -97.75084858030856
+    },
+    {
+      "id": "51971",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246883872941034,
+      "lng": -97.75083609621312
+    },
+    {
+      "id": "51925",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.245828138940666,
+      "lng": -97.7512320745449
+    },
+    {
+      "id": "40880",
+      "parkingType": "Residential Parking Permit",
+      "category": "metered",
+      "lat": 30.246255070137224,
+      "lng": -97.75169307031639
+    },
+    {
+      "id": "51946",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246259958950382,
+      "lng": -97.75077001812949
+    },
+    {
+      "id": "51948",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24631487128028,
+      "lng": -97.75074945539485
+    },
+    {
+      "id": "51950",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246369782705226,
+      "lng": -97.750728892661
+    },
+    {
+      "id": "51951",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246397239318462,
+      "lng": -97.75071861126118
+    },
+    {
+      "id": "51952",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24642469502904,
+      "lng": -97.7507083298796
+    },
+    {
+      "id": "51953",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246452151640685,
+      "lng": -97.75069804846805
+    },
+    {
+      "id": "51942",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.245702552296276,
+      "lng": -97.75097874663858
+    },
+    {
+      "id": "39902",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24909201448067,
+      "lng": -97.75044349231402
+    },
+    {
+      "id": "39903",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.2490752401311,
+      "lng": -97.75038317002755
+    },
+    {
+      "id": "39904",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249058465774148,
+      "lng": -97.7503228488008
+    },
+    {
+      "id": "39905",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249041691367733,
+      "lng": -97.75026252655617
+    },
+    {
+      "id": "72339",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248146236109214,
+      "lng": -97.75006269072696
+    },
+    {
+      "id": "72340",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248176713156404,
+      "lng": -97.75005180016532
+    },
+    {
+      "id": "72341",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248207190223667,
+      "lng": -97.75004091063553
+    },
+    {
+      "id": "72342",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24823766726918,
+      "lng": -97.75003002006011
+    },
+    {
+      "id": "72343",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248268144313823,
+      "lng": -97.75001912947782
+    },
+    {
+      "id": "72344",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248298621378545,
+      "lng": -97.75000823992741
+    },
+    {
+      "id": "72345",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24832909932335,
+      "lng": -97.7499973493072
+    },
+    {
+      "id": "72346",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248359576386342,
+      "lng": -97.74998645974306
+    },
+    {
+      "id": "72347",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248390053427563,
+      "lng": -97.74997556913326
+    },
+    {
+      "id": "72348",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248420530467886,
+      "lng": -97.74996467851662
+    },
+    {
+      "id": "72349",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24845100752834,
+      "lng": -97.74995378893183
+    },
+    {
+      "id": "72350",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24848148456701,
+      "lng": -97.74994289830146
+    },
+    {
+      "id": "72351",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248511962506637,
+      "lng": -97.74993200764004
+    },
+    {
+      "id": "72352",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248542439564513,
+      "lng": -97.74992111803464
+    },
+    {
+      "id": "72353",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248308308756496,
+      "lng": -97.75030156471216
+    },
+    {
+      "id": "72354",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248339748880223,
+      "lng": -97.75028974734872
+    },
+    {
+      "id": "72355",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248371188122032,
+      "lng": -97.75027793104046
+    },
+    {
+      "id": "72356",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24840262824374,
+      "lng": -97.75026611366162
+    },
+    {
+      "id": "72357",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248434067462572,
+      "lng": -97.75025429629925
+    },
+    {
+      "id": "72358",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248465507582253,
+      "lng": -97.75024247890497
+    },
+    {
+      "id": "72359",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24849694681997,
+      "lng": -97.75023066256597
+    },
+    {
+      "id": "72360",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24852838693759,
+      "lng": -97.75021884515633
+    },
+    {
+      "id": "72361",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248559826152363,
+      "lng": -97.75020702776312
+    },
+    {
+      "id": "72362",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24859126626796,
+      "lng": -97.75019521033816
+    },
+    {
+      "id": "72364",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248654145615216,
+      "lng": -97.75017157652798
+    },
+    {
+      "id": "72365",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248685584825896,
+      "lng": -97.75015975910402
+    },
+    {
+      "id": "72366",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.248717024937434,
+      "lng": -97.75014794164824
+    },
+    {
+      "id": "39900",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.24895267996463,
+      "lng": -97.75036862385822
+    },
+    {
+      "id": "39899",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.248969454320896,
+      "lng": -97.75042894606567
+    },
+    {
+      "id": "39900",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.24895267996463,
+      "lng": -97.75036862385822
+    },
+    {
+      "id": "39916",
+      "parkingType": "Flex- No Parking",
+      "category": "noparking",
+      "lat": 30.249081431090072,
+      "lng": -97.75075684506406
+    },
+    {
+      "id": "20253",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269483324725783,
+      "lng": -97.74401837907057
+    },
+    {
+      "id": "20260",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26960305060492,
+      "lng": -97.74443880429682
+    },
+    {
+      "id": "20259",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26958778635736,
+      "lng": -97.74438520030454
+    },
+    {
+      "id": "20257",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269553194142585,
+      "lng": -97.74426372635469
+    },
+    {
+      "id": "20252",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269467460125316,
+      "lng": -97.74396267061404
+    },
+    {
+      "id": "20255",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269519029217218,
+      "lng": -97.74414375566333
+    },
+    {
+      "id": "20261",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269618443950034,
+      "lng": -97.74449285913037
+    },
+    {
+      "id": "20254",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269502651856477,
+      "lng": -97.74408624689302
+    },
+    {
+      "id": "20258",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269572008332087,
+      "lng": -97.74432979400024
+    },
+    {
+      "id": "20256",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269536261275796,
+      "lng": -97.74420426664103
+    },
+    {
+      "id": "75105",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.2694784310979,
+      "lng": -97.74442782316618
+    },
+    {
+      "id": "75106",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269461817818232,
+      "lng": -97.7443674296964
+    },
+    {
+      "id": "75107",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26944520539094,
+      "lng": -97.74430703518416
+    },
+    {
+      "id": "75105",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.2694784310979,
+      "lng": -97.74442782316618
+    },
+    {
+      "id": "75106",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.269461817818232,
+      "lng": -97.7443674296964
+    },
+    {
+      "id": "75107",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26944520539094,
+      "lng": -97.74430703518416
+    },
+    {
+      "id": "20087",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.2690182877537,
+      "lng": -97.74591542511365
+    },
+    {
+      "id": "20085",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.268999177891043,
+      "lng": -97.74584767829353
+    },
+    {
+      "id": "20059",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.268673287631675,
+      "lng": -97.74470517837848
+    },
+    {
+      "id": "20060",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.2686928125178,
+      "lng": -97.74477476818525
+    },
+    {
+      "id": "20061",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.26870844895255,
+      "lng": -97.74483050010885
+    },
+    {
+      "id": "20062",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.268655401157954,
+      "lng": -97.74464142954373
+    },
+    {
+      "id": "69128",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268450546094602,
+      "lng": -97.74450930862292
+    },
+    {
+      "id": "69129",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268497434651803,
+      "lng": -97.74466988047773
+    },
+    {
+      "id": "69130",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268514968406144,
+      "lng": -97.74472992749183
+    },
+    {
+      "id": "69122",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.268597403790654,
+      "lng": -97.74501223586509
+    },
+    {
+      "id": "69122",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268597403790654,
+      "lng": -97.74501223586509
+    },
+    {
+      "id": "40362",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26902199099384,
+      "lng": -97.7451720114363
+    },
+    {
+      "id": "40363",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268969380740657,
+      "lng": -97.74519045281808
+    },
+    {
+      "id": "40364",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.26891677048505,
+      "lng": -97.7452088941797
+    },
+    {
+      "id": "75097",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269383750600603,
+      "lng": -97.7440836237022
+    },
+    {
+      "id": "75098",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26936713806068,
+      "lng": -97.74402323032665
+    },
+    {
+      "id": "75100",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26953925915494,
+      "lng": -97.74464896173174
+    },
+    {
+      "id": "75101",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269522646860263,
+      "lng": -97.74458856712269
+    },
+    {
+      "id": "75102",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269506033635327,
+      "lng": -97.74452817255856
+    },
+    {
+      "id": "20041",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268301572122514,
+      "lng": -97.74395270560163
+    },
+    {
+      "id": "20042",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.268284475398776,
+      "lng": -97.74389340599637
+    },
+    {
+      "id": "40388",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268761005675344,
+      "lng": -97.74393137626467
+    },
+    {
+      "id": "40389",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26870881136822,
+      "lng": -97.74395132590094
+    },
+    {
+      "id": "40390",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268656617037244,
+      "lng": -97.74397127447656
+    },
+    {
+      "id": "40391",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26860442272432,
+      "lng": -97.74399122406966
+    },
+    {
+      "id": "40392",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268552228387488,
+      "lng": -97.7440111726022
+    },
+    {
+      "id": "40393",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26893305352093,
+      "lng": -97.74386561943507
+    },
+    {
+      "id": "40394",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268985247815458,
+      "lng": -97.7438456697062
+    },
+    {
+      "id": "69131",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.268426447321158,
+      "lng": -97.7444267787731
+    },
+    {
+      "id": "20041",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268301572122514,
+      "lng": -97.74395270560163
+    },
+    {
+      "id": "20042",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268284475398776,
+      "lng": -97.74389340599637
+    },
+    {
+      "id": "40362",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26902199099384,
+      "lng": -97.7451720114363
+    },
+    {
+      "id": "40363",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268969380740657,
+      "lng": -97.74519045281808
+    },
+    {
+      "id": "40364",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26891677048505,
+      "lng": -97.7452088941797
+    },
+    {
+      "id": "20250",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.269638147638453,
+      "lng": -97.74456204871228
+    },
+    {
+      "id": "20251",
+      "parkingType": "Flex- Customer Service Zone",
+      "category": "loading",
+      "lat": 30.269654234434864,
+      "lng": -97.74461854042532
+    },
+    {
+      "id": "20250",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269638147638453,
+      "lng": -97.74456204871228
+    },
+    {
+      "id": "20251",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.269654234434864,
+      "lng": -97.74461854042532
+    },
+    {
+      "id": "20082",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.2688655764016,
+      "lng": -97.74596444000429
+    },
+    {
+      "id": "39736",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269257396250286,
+      "lng": -97.74389356194811
+    },
+    {
+      "id": "39735",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.269205422918166,
+      "lng": -97.74391426569402
+    },
+    {
+      "id": "20079",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268745467062637,
+      "lng": -97.74555668196992
+    },
+    {
+      "id": "20077",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268709868404766,
+      "lng": -97.74542562089087
+    },
+    {
+      "id": "20078",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26872796798424,
+      "lng": -97.74549225620655
+    },
+    {
+      "id": "20080",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268764238204295,
+      "lng": -97.74562578905058
+    },
+    {
+      "id": "20081",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268781451591796,
+      "lng": -97.74568916321813
+    },
+    {
+      "id": "20063",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268613425529782,
+      "lng": -97.74535137948891
+    },
+    {
+      "id": "20068",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268370080302038,
+      "lng": -97.74544050083635
+    },
+    {
+      "id": "20064",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26856790977279,
+      "lng": -97.74536804936395
+    },
+    {
+      "id": "20065",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268520118879096,
+      "lng": -97.74538555155486
+    },
+    {
+      "id": "20066",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.268467849421103,
+      "lng": -97.7454046946371
+    },
+    {
+      "id": "20067",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26842008270484,
+      "lng": -97.74542218782717
+    },
+    {
+      "id": "20089",
+      "parkingType": "Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.268979800722068,
+      "lng": -97.74577898435629
+    },
+    {
+      "id": "20090",
+      "parkingType": "Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.268962804730553,
+      "lng": -97.7457187322242
+    },
+    {
+      "id": "20088",
+      "parkingType": "Passenger Loading Zone",
+      "category": "loading",
+      "lat": 30.26894351881319,
+      "lng": -97.74565036023064
+    },
+    {
+      "id": "69131",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.268426447321158,
+      "lng": -97.7444267787731
+    },
+    {
+      "id": "69118",
+      "parkingType": "Marked ADA Zone",
+      "category": "ada",
+      "lat": 30.268477420188646,
+      "lng": -97.74460134038611
+    },
+    {
+      "id": "69119",
+      "parkingType": "Marked ADA Zone",
+      "category": "ada",
+      "lat": 30.268563277806585,
+      "lng": -97.74489536499846
+    },
+    {
+      "id": "69120",
+      "parkingType": "Marked ADA Zone",
+      "category": "ada",
+      "lat": 30.268545743227854,
+      "lng": -97.74483531794841
+    },
+    {
+      "id": "72316",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.24863195615834,
+      "lng": -97.7492075776176
+    },
+    {
+      "id": "72317",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.2486147880595,
+      "lng": -97.74914740250745
+    },
+    {
+      "id": "72318",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.248597619051523,
+      "lng": -97.74908722848159
+    },
+    {
+      "id": "72319",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.248715417979675,
+      "lng": -97.74950963233034
+    },
+    {
+      "id": "72320",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.248699332986618,
+      "lng": -97.74944906229074
+    },
+    {
+      "id": "72321",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.248683247943994,
+      "lng": -97.74938849123257
+    },
+    {
+      "id": "72322",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.248649125109857,
+      "lng": -97.74926775168625
+    },
+    {
+      "id": "39135",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249699046598277,
+      "lng": -97.7497865772824
+    },
+    {
+      "id": "39136",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.249664982240166,
+      "lng": -97.74979905241842
+    },
+    {
+      "id": "48458",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24928598161375,
+      "lng": -97.74964328952416
+    },
+    {
+      "id": "48459",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249316898495202,
+      "lng": -97.74963170408678
+    },
+    {
+      "id": "48460",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24934781537565,
+      "lng": -97.749620118642
+    },
+    {
+      "id": "48461",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249378733177874,
+      "lng": -97.74960853420443
+    },
+    {
+      "id": "48462",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249409650056325,
+      "lng": -97.7495969487448
+    },
+    {
+      "id": "48457",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249255063808626,
+      "lng": -97.74965487393946
+    },
+    {
+      "id": "48463",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249440566933835,
+      "lng": -97.74958536327772
+    },
+    {
+      "id": "48464",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249471484733157,
+      "lng": -97.74957377881789
+    },
+    {
+      "id": "48465",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24950240160868,
+      "lng": -97.74956219333603
+    },
+    {
+      "id": "48466",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249533318483266,
+      "lng": -97.74955060784674
+    },
+    {
+      "id": "48467",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249564236279674,
+      "lng": -97.74953902336465
+    },
+    {
+      "id": "48468",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.249595153152246,
+      "lng": -97.74952743786052
+    },
+    {
+      "id": "48469",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24962607002388,
+      "lng": -97.74951585234898
+    },
+    {
+      "id": "43569",
+      "parkingType": "Marked ADA Zone",
+      "category": "ada",
+      "lat": 30.248798742371047,
+      "lng": -97.74937554153165
+    },
+    {
+      "id": "19369",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26601427055242,
+      "lng": -97.74510820774587
+    },
+    {
+      "id": "19370",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26594620909964,
+      "lng": -97.74513399743812
+    },
+    {
+      "id": "19371",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26588047321508,
+      "lng": -97.74515890560983
+    },
+    {
+      "id": "19065",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.26609099789884,
+      "lng": -97.74651639314826
+    },
+    {
+      "id": "19063",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.265979691486127,
+      "lng": -97.74666674904067
+    },
+    {
+      "id": "19073",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.265941959113814,
+      "lng": -97.74600263074055
+    },
+    {
+      "id": "19074",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.265925789219995,
+      "lng": -97.74594507874605
+    },
+    {
+      "id": "19075",
+      "parkingType": "Flex- Valet Parking Zone",
+      "category": "valet",
+      "lat": 30.265908883286194,
+      "lng": -97.74588490508229
+    },
+    {
+      "id": "74854",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266312119245647,
+      "lng": -97.7458688993944
+    },
+    {
+      "id": "74855",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26629474896884,
+      "lng": -97.74580878992347
+    },
+    {
+      "id": "74856",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26627737958663,
+      "lng": -97.745748681489
+    },
+    {
+      "id": "74864",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266138420746504,
+      "lng": -97.74526781174708
+    },
+    {
+      "id": "74857",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26626001015528,
+      "lng": -97.74568857203714
+    },
+    {
+      "id": "74858",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266242639814948,
+      "lng": -97.74562846367003
+    },
+    {
+      "id": "74859",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26622527034821,
+      "lng": -97.74556835530045
+    },
+    {
+      "id": "74860",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266207900832345,
+      "lng": -97.74550824591348
+    },
+    {
+      "id": "74861",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26619053040749,
+      "lng": -97.74544813761128
+    },
+    {
+      "id": "74862",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266173160835276,
+      "lng": -97.74538802826756
+    },
+    {
+      "id": "74863",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266155790354023,
+      "lng": -97.74532792000858
+    },
+    {
+      "id": "69190",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.265803270387078,
+      "lng": -97.7459177349804
+    },
+    {
+      "id": "69191",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.265786402548166,
+      "lng": -97.74585743771355
+    },
+    {
+      "id": "69192",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.265769534659906,
+      "lng": -97.7457971394288
+    },
+    {
+      "id": "69193",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26575266586245,
+      "lng": -97.74573684222827
+    },
+    {
+      "id": "69194",
+      "parkingType": "Flex- Paystation Zone",
+      "category": "metered",
+      "lat": 30.26573579791754,
+      "lng": -97.7456765439857
+    },
+    {
+      "id": "19073",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.265941959113814,
+      "lng": -97.74600263074055
+    },
+    {
+      "id": "19074",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.265925789219995,
+      "lng": -97.74594507874605
+    },
+    {
+      "id": "19075",
+      "parkingType": "Flex- Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.265908883286194,
+      "lng": -97.74588490508229
+    },
+    {
+      "id": "19068",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266114609591728,
+      "lng": -97.74659247184424
+    },
+    {
+      "id": "19069",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.26619128459228,
+      "lng": -97.74686407952863
+    },
+    {
+      "id": "19071",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266153836170606,
+      "lng": -97.74672871024262
+    },
+    {
+      "id": "19072",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266133997770858,
+      "lng": -97.74665980910537
+    },
+    {
+      "id": "69195",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.26568941093853,
+      "lng": -97.74551072470639
+    },
+    {
+      "id": "69196",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.265672542908227,
+      "lng": -97.74545042758174
+    },
+    {
+      "id": "69189",
+      "parkingType": "Customer Service Zone",
+      "category": "loading",
+      "lat": 30.265831443567652,
+      "lng": -97.74601811243333
+    },
+    {
+      "id": "19066",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.26607492402066,
+      "lng": -97.74645880306869
+    },
+    {
+      "id": "19064",
+      "parkingType": "Mobile Pay",
+      "category": "metered",
+      "lat": 30.265996246547548,
+      "lng": -97.74672824414833
+    },
+    {
+      "id": "19070",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.266172830483175,
+      "lng": -97.74679736998321
+    },
+    {
+      "id": "51954",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24631710198846,
+      "lng": -97.75104833224837
+    },
+    {
+      "id": "51955",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246350441665214,
+      "lng": -97.75103584722797
+    },
+    {
+      "id": "51956",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.2463837804599,
+      "lng": -97.7510233632618
+    },
+    {
+      "id": "51957",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246417120134403,
+      "lng": -97.75101087822416
+    },
+    {
+      "id": "51958",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24645045982869,
+      "lng": -97.75099839421662
+    },
+    {
+      "id": "51959",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246483799521844,
+      "lng": -97.75098591020051
+    },
+    {
+      "id": "51960",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246517139192925,
+      "lng": -97.75097342513699
+    },
+    {
+      "id": "51961",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246550477981923,
+      "lng": -97.75096094112773
+    },
+    {
+      "id": "51962",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246583817650777,
+      "lng": -97.750948456047
+    },
+    {
+      "id": "51963",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246617157339365,
+      "lng": -97.75093597199637
+    },
+    {
+      "id": "40894",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24640248357162,
+      "lng": -97.75182508294189
+    },
+    {
+      "id": "40895",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246385636426364,
+      "lng": -97.75176478900227
+    },
+    {
+      "id": "40896",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246368790175534,
+      "lng": -97.75170449609827
+    },
+    {
+      "id": "40897",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24635194297364,
+      "lng": -97.75164420220065
+    },
+    {
+      "id": "51926",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.24588060557224,
+      "lng": -97.75121310221911
+    },
+    {
+      "id": "51927",
+      "parkingType": "Commercial Service Zone",
+      "category": "loading",
+      "lat": 30.245933072201215,
+      "lng": -97.75119412987269
+    },
+    {
+      "id": "40881",
+      "parkingType": "Residential Parking Permit",
+      "category": "metered",
+      "lat": 30.2462719172951,
+      "lng": -97.75175336312329
+    },
+    {
+      "id": "40882",
+      "parkingType": "Residential Parking Permit",
+      "category": "metered",
+      "lat": 30.246288764445612,
+      "lng": -97.75181365698994
+    },
+    {
+      "id": "51938",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24535521665457,
+      "lng": -97.75110880959076
+    },
+    {
+      "id": "51936",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24530291935821,
+      "lng": -97.75112839260478
+    },
+    {
+      "id": "51937",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.245329068468124,
+      "lng": -97.75111860160773
+    },
+    {
+      "id": "51945",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24623250233332,
+      "lng": -97.75078029950011
+    },
+    {
+      "id": "51947",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.246287414664792,
+      "lng": -97.75075973677717
+    },
+    {
+      "id": "51949",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24634232699316,
+      "lng": -97.75073917403083
+    },
+    {
+      "id": "51932",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24542152135669,
+      "lng": -97.7513791106996
+    },
+    {
+      "id": "51933",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.24547398800841,
+      "lng": -97.75136013853353
+    },
+    {
+      "id": "51934",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.245526454657487,
+      "lng": -97.75134116634686
+    },
+    {
+      "id": "51941",
+      "parkingType": "Paystation Zone",
+      "category": "metered",
+      "lat": 30.245616703073846,
+      "lng": -97.7510108931638
+    }
+  ]
+}
