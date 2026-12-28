@@ -55,9 +55,13 @@ import {
   chicagoDateRange,
   isBotUserAgent,
   rollupUsageStats,
+  resolveUsageCity,
   sanitizeSearchQuery,
   sanitizeVisitorId,
+  usageCityFromCameraId,
 } from "../src/lib/usage";
+import { handleMcpPayload, parseMcpBody } from "../src/lib/mcp-protocol";
+import { MCP_TOOLS, PARK_ATX_FREE_CODES, callMcpTool, snapshotUrl } from "../src/lib/mcp-tools";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/curb-six.json", import.meta.url), "utf8")) as {
   zones: CurbZone[];
@@ -871,12 +875,9 @@ check("stats rollup counts Chicago days, unique visitors, searches, and core cam
   assert.deepEqual(stats.topSearches, [
     { query: "Austin City Hall", count: 2 },
   ]);
-  assert.deepEqual(
-    stats.cameras.map((camera) => camera.cameraId),
-    ["564", "1389", "132", "6", "435", "124"],
-  );
   const camera564 = stats.cameras.find((camera) => camera.cameraId === "564");
   assert.equal(camera564?.name, "7TH ST / COLORADO ST");
+  assert.equal(camera564?.city, "austin");
   assert.equal(camera564?.cameraOpens, 1);
   assert.equal(camera564?.checkInCount, 2);
   assert.equal(camera564?.parkedCount, 1);
@@ -884,8 +885,133 @@ check("stats rollup counts Chicago days, unique visitors, searches, and core cam
   assert.equal(camera564?.feedbackMatched, 1);
   assert.equal(camera564?.feedbackWrong, 1);
   assert.equal(stats.cameras.find((camera) => camera.cameraId === "6")?.cameraOpens, 1);
-  assert.equal(stats.cameras.some((camera) => camera.cameraId === "559"), false);
+  assert.equal(stats.cameras.find((camera) => camera.cameraId === "559")?.city, "austin");
+  assert.equal(stats.cameras.find((camera) => camera.cameraId === "559")?.cameraOpens, 1);
+  assert.ok(stats.cameras.some((camera) => camera.city === "seattle"));
+  assert.equal(stats.cameras.filter((camera) => camera.city === "austin").length, getCity("austin").cameras.length);
+  assert.equal(stats.cameras.filter((camera) => camera.city === "seattle").length, SEATTLE_CAMERAS.length);
+  assert.equal(stats.byCity.austin.cameraCount, getCity("austin").cameras.length);
+  assert.equal(stats.byCity.seattle.cameraCount, SEATTLE_CAMERAS.length);
+  assert.equal(stats.byCity.austin.activeCameras, 3);
+  assert.equal(stats.byCity.seattle.activeCameras, 0);
+  assert.equal(stats.byCity.austin.totals.cameraOpens, 3);
+  assert.equal(stats.byCity.austin.totals.checkIns, 2);
+  assert.equal(stats.byCity.austin.totals.parked, 1);
+  assert.equal(stats.byCity.seattle.totals.cameraOpens, 0);
+  assert.equal(stats.totals.parked, 4);
   assert.deepEqual(chicagoDateRange(today, 3), ["2026-12-25", "2026-12-26", "2026-12-27"]);
+});
+
+check("stats byCity infers Seattle from stored city and sea- camera ids", () => {
+  const today = "2026-12-27";
+  const stats = rollupUsageStats({
+    today,
+    generatedAt: "2026-12-27T09:00:00.000Z",
+    events: [
+      { eventType: "page_view", visitorId: "sea", query: "", cameraId: null, localDate: today, city: "seattle" },
+      { eventType: "search", visitorId: "sea", query: "Pike Place Market", cameraId: null, localDate: today, city: "seattle" },
+      { eventType: "camera_open", visitorId: "sea", query: "", cameraId: "sea-CMR-0016", localDate: today },
+      { eventType: "page_view", visitorId: "old", query: "", cameraId: null, localDate: today },
+    ],
+    history: [
+      { cameraId: "sea-CMR-0016", kind: "report", status: "open", count: 1 },
+      { cameraId: "564", kind: "parked", status: "parked", count: 1 },
+    ],
+  });
+  assert.equal(stats.totals.pageViews, 2);
+  assert.equal(stats.byCity.seattle.totals.pageViews, 1);
+  assert.equal(stats.byCity.seattle.totals.searches, 1);
+  assert.equal(stats.byCity.seattle.totals.cameraOpens, 1);
+  assert.equal(stats.byCity.seattle.totals.checkIns, 1);
+  assert.equal(stats.byCity.seattle.activeCameras, 1);
+  assert.equal(stats.byCity.austin.totals.parked, 1);
+  assert.equal(stats.byCity.austin.totals.pageViews, 0);
+  const seattleCamera = stats.cameras.find((camera) => camera.cameraId === "sea-CMR-0016");
+  assert.equal(seattleCamera?.city, "seattle");
+  assert.equal(seattleCamera?.cameraOpens, 1);
+  assert.equal(seattleCamera?.checkInCount, 1);
+  assert.equal(usageCityFromCameraId("sea-CMR-T01"), "seattle");
+  assert.equal(usageCityFromCameraId("564"), "austin");
+  assert.equal(resolveUsageCity({ cameraId: "sea-CMR-0191" }), "seattle");
+  assert.equal(resolveUsageCity({ referer: "https://curb-check.apps.grok.bot/?city=seattle" }), "seattle");
+  assert.equal(resolveUsageCity({ referer: "https://curb-check.apps.grok.bot/" }), "austin");
+});
+
+check("MCP tools stay read-only and cover Austin and Seattle parking", () => {
+  assert.deepEqual(
+    MCP_TOOLS.map((tool) => tool.name),
+    ["list_cities", "find_curb_parking", "get_camera_status", "get_parking_rules"],
+  );
+  for (const tool of MCP_TOOLS) {
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.destructiveHint, false);
+    assert.equal(tool.annotations.idempotentHint, true);
+    assert.equal(tool.annotations.openWorldHint, false);
+    assert.equal(tool.inputSchema.type, "object");
+  }
+  assert.deepEqual([...PARK_ATX_FREE_CODES], ["FREE15ATX1", "FREE15ATX2"]);
+  assert.equal(
+    snapshotUrl("https://curb-check.apps.grok.bot", "sea-CMR-0191"),
+    "https://curb-check.apps.grok.bot/api/cameras/sea-CMR-0191/snapshot",
+  );
+  const plugin = JSON.parse(readFileSync(new URL("../plugin.json", import.meta.url), "utf8")) as {
+    name: string;
+    version: string;
+    license: string;
+    homepage: string;
+  };
+  const mcp = JSON.parse(readFileSync(new URL("../mcp.json", import.meta.url), "utf8")) as {
+    mcpServers: { "curb-check": { url: string; type: string } };
+  };
+  assert.equal(plugin.name, "curb-check");
+  assert.equal(plugin.version, "1.0.0");
+  assert.equal(plugin.license, "MIT");
+  assert.equal(plugin.homepage, "https://curb-check.apps.grok.bot");
+  assert.equal(mcp.mcpServers["curb-check"].url, "https://curb-check.apps.grok.bot/api/mcp");
+  assert.equal(mcp.mcpServers["curb-check"].type, "streamable-http");
+});
+
+await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSON-RPC", async () => {
+  const origin = "https://curb-check.apps.grok.bot";
+  const initialized = await handleMcpPayload(
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "test", version: "1.0.0" } },
+    },
+    origin,
+  );
+  assert.equal(initialized.status, 200);
+  const initBody = initialized.body as { result: { protocolVersion: string; serverInfo: { name: string } } };
+  assert.equal(initBody.result.protocolVersion, "2025-03-26");
+  assert.equal(initBody.result.serverInfo.name, "curb-check");
+
+  const notified = await handleMcpPayload({ jsonrpc: "2.0", method: "notifications/initialized" }, origin);
+  assert.equal(notified.status, 202);
+  assert.equal(notified.body, null);
+
+  const listed = await handleMcpPayload({ jsonrpc: "2.0", id: 2, method: "tools/list" }, origin);
+  const listBody = listed.body as { result: { tools: Array<{ name: string }> } };
+  assert.deepEqual(
+    listBody.result.tools.map((tool) => tool.name),
+    ["list_cities", "find_curb_parking", "get_camera_status", "get_parking_rules"],
+  );
+
+  const cities = await callMcpTool("list_cities", {}, origin);
+  assert.equal(cities.isError, false);
+  assert.match(cities.content[0]?.text ?? "", /Austin/);
+  assert.match(cities.content[0]?.text ?? "", /Seattle/);
+  assert.match(cities.content[0]?.text ?? "", /City of Austin Transportation & Public Works/);
+  assert.match(cities.content[0]?.text ?? "", /City of Seattle \/ SDOT/);
+  const cityRows = cities.structuredContent.cities as Array<{ id: string; cameraCount: number }>;
+  assert.equal(cityRows[0]?.id, "austin");
+  assert.ok((cityRows[0]?.cameraCount ?? 0) > 0);
+  assert.equal(cityRows[1]?.id, "seattle");
+  assert.ok((cityRows[1]?.cameraCount ?? 0) > 0);
+
+  const parsed = parseMcpBody("{");
+  assert.equal(parsed.ok, false);
 });
 
 if (failed) {

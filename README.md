@@ -73,7 +73,28 @@ Useful routes:
 - `/api/curb` — parking zones and spaces for downtown Austin, South Congress, and West 6th
 - `/api/curb?city=seattle` — SDOT paid curb spaces and paid-occupancy snapshots for core Seattle neighborhoods
 - `/api/history?cameraId=564` — aggregate check-in, parked, and accuracy history
-- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins
+- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins, with Austin and Seattle `byCity` totals and a `city` field on each camera
+- `/api/mcp` — public read-only Streamable HTTP MCP endpoint
+
+## MCP Plugin
+
+Curb Check publishes a no-login, read-only MCP server for Austin and Seattle street parking.
+
+Endpoint: `https://curb-check.apps.grok.bot/api/mcp`
+
+```json
+{
+  "mcpServers": {
+    "curb-check": {
+      "url": "https://curb-check.apps.grok.bot/api/mcp"
+    }
+  }
+}
+```
+
+Tools: `list_cities`, `find_curb_parking`, `get_camera_status`, and `get_parking_rules`. The plugin manifests live at the repo root (`plugin.json`, `mcp.json`) and in `.cursor-plugin/plugin.json`. Agents can follow [`skills/curb-check/SKILL.md`](skills/curb-check/SKILL.md).
+
+Austin results use City of Austin Transportation & Public Works data. Seattle results use City of Seattle / SDOT public data. Seattle curb views are not street-verified, and SDOT paid occupancy is a published snapshot with a timestamp and age.
 
 ## Contributing
 

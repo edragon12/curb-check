@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "curb-check",
+  "version": "1.0.0",
+  "description": "Read-only Austin and Seattle street parking: ranked curb blocks, walk times, live camera snapshots, Park ATX codes, and SDOT paid-occupancy snapshots.",
+  "author": {
+    "name": "Ellis Dragon"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/edragon12/curb-check",
+  "homepage": "https://curb-check.apps.grok.bot",
+  "keywords": ["parking", "austin", "seattle", "curb", "mcp"]
+}
