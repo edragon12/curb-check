@@ -1,5 +1,6 @@
-import { CORE_USABLE_CAMERA_IDS } from "@/data/audit";
-import { CAMERA_BY_ID } from "@/data/cameras";
+import type { CityId } from "@/cities/types";
+import { CAMERA_BY_ID, CAMERA_IDS, CAMERAS } from "@/data/cameras";
+import { SEATTLE_CAMERA_BY_ID, SEATTLE_CAMERAS } from "@/data/seattle-cameras";
 import { chicagoClock } from "@/lib/chicago-time";
 
 export const USAGE_TIMEZONE = "America/Chicago";
@@ -15,6 +16,7 @@ export type UsageEventRow = {
   query: string;
   cameraId: string | null;
   localDate: string;
+  city?: string | null;
 };
 
 export type HistoryCountRow = {
@@ -38,6 +40,7 @@ export type DailyUsageStats = UsageWindowStats & {
 export type CameraUsageStats = {
   cameraId: string;
   name: string;
+  city: CityId;
   cameraOpens: number;
   checkInCount: number;
   parkedCount: number;
@@ -45,6 +48,22 @@ export type CameraUsageStats = {
   feedbackMatched: number;
   feedbackTighter: number;
   feedbackWrong: number;
+};
+
+export type CityUsageStats = {
+  cameraCount: number;
+  activeCameras: number;
+  totals: UsageWindowStats & {
+    checkIns: number;
+    parked: number;
+    feedback: number;
+    feedbackMatched: number;
+    feedbackTighter: number;
+    feedbackWrong: number;
+  };
+  today: DailyUsageStats;
+  last7Days: UsageWindowStats;
+  last30Days: UsageWindowStats;
 };
 
 export type UsageStats = {
@@ -64,6 +83,7 @@ export type UsageStats = {
   daily: DailyUsageStats[];
   topSearches: Array<{ query: string; count: number }>;
   cameras: CameraUsageStats[];
+  byCity: Record<CityId, CityUsageStats>;
 };
 
 const BOT_UA =
@@ -99,6 +119,42 @@ export function shiftChicagoDate(isoDate: string, days: number): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   if (!year || !month || !day) return isoDate;
   return chicagoClock(new Date(Date.UTC(year, month - 1, day + days, 18, 0, 0))).isoDate;
+}
+
+export function usageCityFromCameraId(cameraId: string | null | undefined): CityId | null {
+  const id = cameraId?.trim() ?? "";
+  if (!id) return null;
+  if (id.startsWith("sea-") || SEATTLE_CAMERA_BY_ID[id]) return "seattle";
+  if (CAMERA_IDS.has(id)) return "austin";
+  return null;
+}
+
+export function resolveUsageCity(input: {
+  city?: unknown;
+  cameraId?: string | null;
+  referer?: string | null;
+}): CityId {
+  const fromCamera = usageCityFromCameraId(input.cameraId);
+  if (fromCamera) return fromCamera;
+  if (input.city === "austin" || input.city === "seattle") return input.city;
+  const referer = input.referer?.trim() ?? "";
+  if (referer) {
+    try {
+      if (new URL(referer).searchParams.get("city") === "seattle") return "seattle";
+    } catch {
+      // Ignore a malformed Referer and use the Austin default.
+    }
+  }
+  return "austin";
+}
+
+function eventCity(event: UsageEventRow): CityId | null {
+  if (event.city === "austin" || event.city === "seattle") return event.city;
+  return usageCityFromCameraId(event.cameraId);
+}
+
+function cameraActivity(camera: CameraUsageStats): number {
+  return camera.cameraOpens + camera.checkInCount + camera.parkedCount + camera.feedbackCount;
 }
 
 export function chicagoDateRange(today: string, days: number): string[] {
@@ -189,22 +245,47 @@ export function rollupUsageStats(input: {
     historyByCamera.set(row.cameraId, list);
   }
 
-  const cameras = CORE_USABLE_CAMERA_IDS.map((cameraId) => {
-    const history = historyTotals(historyByCamera.get(cameraId) ?? []);
-    return {
-      cameraId,
-      name: CAMERA_BY_ID[cameraId]?.name ?? cameraId,
-      cameraOpens: opensByCamera.get(cameraId) ?? 0,
-      checkInCount: history.checkIns,
-      parkedCount: history.parked,
-      feedbackCount: history.feedback,
-      feedbackMatched: history.feedbackMatched,
-      feedbackTighter: history.feedbackTighter,
-      feedbackWrong: history.feedbackWrong,
-    };
-  });
+  const catalog = new Map<string, { name: string; city: CityId }>();
+  for (const camera of CAMERAS) catalog.set(camera.id, { name: camera.name, city: "austin" });
+  for (const camera of SEATTLE_CAMERAS) catalog.set(camera.id, { name: camera.name, city: "seattle" });
+  for (const cameraId of [...opensByCamera.keys(), ...historyByCamera.keys()]) {
+    if (catalog.has(cameraId)) continue;
+    const city = usageCityFromCameraId(cameraId);
+    if (!city) continue;
+    catalog.set(cameraId, {
+      name: CAMERA_BY_ID[cameraId]?.name ?? SEATTLE_CAMERA_BY_ID[cameraId]?.name ?? cameraId,
+      city,
+    });
+  }
+
+  const cameras = [...catalog.entries()]
+    .map(([cameraId, meta]) => {
+      const history = historyTotals(historyByCamera.get(cameraId) ?? []);
+      return {
+        cameraId,
+        name: meta.name,
+        city: meta.city,
+        cameraOpens: opensByCamera.get(cameraId) ?? 0,
+        checkInCount: history.checkIns,
+        parkedCount: history.parked,
+        feedbackCount: history.feedback,
+        feedbackMatched: history.feedbackMatched,
+        feedbackTighter: history.feedbackTighter,
+        feedbackWrong: history.feedbackWrong,
+      };
+    })
+    .sort((a, b) => {
+      if (a.city !== b.city) return a.city === "austin" ? -1 : 1;
+      const activity = cameraActivity(b) - cameraActivity(a);
+      if (activity) return activity;
+      return a.cameraId.localeCompare(b.cameraId, undefined, { numeric: true });
+    });
 
   const totals = historyTotals(input.history);
+  const byCity = {
+    austin: cityStats("austin", input.events, input.history, cameras, today, last7, last30),
+    seattle: cityStats("seattle", input.events, input.history, cameras, today, last7, last30),
+  };
   return {
     generatedAt: input.generatedAt ?? new Date().toISOString(),
     timezone: USAGE_TIMEZONE,
@@ -221,5 +302,34 @@ export function rollupUsageStats(input: {
     daily,
     topSearches,
     cameras,
+    byCity,
+  };
+}
+
+function cityStats(
+  city: CityId,
+  events: UsageEventRow[],
+  history: HistoryCountRow[],
+  cameras: CameraUsageStats[],
+  today: string,
+  last7: Set<string>,
+  last30: Set<string>,
+): CityUsageStats {
+  const cityEvents = events.filter((event) => eventCity(event) === city);
+  const cityHistory = history.filter((row) => usageCityFromCameraId(row.cameraId) === city);
+  const cityCameras = cameras.filter((camera) => camera.city === city);
+  return {
+    cameraCount: cityCameras.length,
+    activeCameras: cityCameras.filter((camera) => cameraActivity(camera) > 0).length,
+    totals: {
+      ...windowStats(cityEvents, null),
+      ...historyTotals(cityHistory),
+    },
+    today: {
+      date: today,
+      ...windowStats(cityEvents, new Set([today])),
+    },
+    last7Days: windowStats(cityEvents, last7),
+    last30Days: windowStats(cityEvents, last30),
   };
 }

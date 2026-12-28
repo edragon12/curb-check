@@ -3,6 +3,7 @@ import { isKnownCameraId } from "@/cities";
 import {
   isBotUserAgent,
   isUsageEventType,
+  resolveUsageCity,
   sanitizeSearchQuery,
   sanitizeVisitorId,
 } from "@/lib/usage";
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest) {
     visitorId?: unknown;
     query?: unknown;
     cameraId?: unknown;
+    city?: unknown;
     isTest?: unknown;
   };
 
@@ -75,6 +77,11 @@ export async function POST(request: NextRequest) {
       visitorId,
       query,
       cameraId,
+      city: resolveUsageCity({
+        city: input.city,
+        cameraId,
+        referer: request.headers.get("referer"),
+      }),
       isTest: input.isTest === true,
     });
   } catch {
