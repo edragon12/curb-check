@@ -91,6 +91,7 @@ export async function insertWrittenFeedback(input: {
     cameraName: row.camera_name,
     category: asCategory(row.category),
     message: row.message,
+    hasContact: Boolean(row.contact),
     contact: row.contact,
   };
 }
@@ -191,6 +192,7 @@ export async function loadWrittenFeedbackStats(): Promise<{
       cameraName: row.camera_name,
       category: asCategory(row.category),
       message: row.message,
+      hasContact: Boolean(row.contact),
       contact: row.contact,
     })),
     writtenFeedbackCount,

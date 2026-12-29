@@ -58,7 +58,27 @@ export async function recordUsageEvent(input: {
   );
 }
 
-export async function loadUsageStats(): Promise<UsageStats> {
+function publicWrittenFeedback(
+  items: UsageStats["writtenFeedback"],
+  includeContact: boolean,
+): UsageStats["writtenFeedback"] {
+  return items.map((item) => {
+    const published = {
+      id: item.id,
+      createdAt: item.createdAt,
+      city: item.city,
+      cameraId: item.cameraId,
+      cameraName: item.cameraName,
+      category: item.category,
+      message: item.message,
+      hasContact: item.hasContact || Boolean(item.contact),
+    };
+    if (!includeContact) return published;
+    return { ...published, contact: item.contact ?? null };
+  });
+}
+
+export async function loadUsageStats(options?: { includeContact?: boolean }): Promise<UsageStats> {
   const [eventRows, historyRows, written, viewVotes] = await Promise.all([
     sql<EventDbRow>(
       `select event_type, visitor_id, query, camera_id, local_date, city
@@ -98,7 +118,7 @@ export async function loadUsageStats(): Promise<UsageStats> {
     count: Number(row.count) || 0,
   }));
 
-  return rollupUsageStats({
+  const stats = rollupUsageStats({
     events,
     history,
     today: chicagoClock().isoDate,
@@ -107,4 +127,8 @@ export async function loadUsageStats(): Promise<UsageStats> {
     writtenByCity: written.writtenByCity,
     viewVotes,
   });
+  return {
+    ...stats,
+    writtenFeedback: publicWrittenFeedback(stats.writtenFeedback, options?.includeContact === true),
+  };
 }

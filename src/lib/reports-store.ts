@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { sql, withTransaction } from "@/lib/db";
 import { chicagoClock } from "@/lib/chicago-time";
 import { curbSideCode } from "@/lib/curb-side";
@@ -225,6 +226,12 @@ export async function recordOutcome(input: {
   await recordHistory(sql, input);
 }
 
+export function hashVisitorIp(ip: string): string {
+  const salt = process.env.IP_HASH_SALT?.trim() || "curb-check-ip-v1";
+  const digest = createHash("sha256").update(`${salt}:${ip}`).digest("hex");
+  return `ip:${digest}`;
+}
+
 export function clientKeyFromRequest(options: {
   clientId: unknown;
   forwardedFor: string | null;
@@ -235,5 +242,5 @@ export function clientKeyFromRequest(options: {
   const ip = (options.forwardedFor?.split(",")[0] || options.realIp || "unknown")
     .trim()
     .slice(0, 64);
-  return `ip:${ip || "unknown"}`;
+  return hashVisitorIp(ip || "unknown");
 }
