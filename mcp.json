@@ -3,7 +3,7 @@
   "mcpServers": {
     "curb-check": {
       "type": "streamable-http",
-      "url": "https://curb-check.apps.grok.bot/api/mcp"
+      "url": "https://curbcheck.dragoncorp.net/api/mcp"
     }
   }
 }

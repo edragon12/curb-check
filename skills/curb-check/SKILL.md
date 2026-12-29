@@ -5,7 +5,7 @@ description: Find Austin and Seattle street parking with Curb Check. Use when so
 
 # Curb Check
 
-Curb Check is a read-only street-parking helper for Austin and Seattle Beta. Call the public MCP server at `https://curb-check.apps.grok.bot/api/mcp`. No login is required.
+Curb Check is a read-only street-parking helper for Austin and Seattle Beta. Call the public MCP server at `https://curbcheck.dragoncorp.net/api/mcp`. No login is required.
 
 ## When to use
 
