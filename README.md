@@ -2,7 +2,7 @@
 
 Map-first street parking for downtown Austin, with a Seattle Beta city switcher. Search a destination, check the curb cameras, and see whether a block still fits the stay you planned.
 
-**Live app:** [https://curb-check.apps.grok.bot](https://curb-check.apps.grok.bot)
+**Live app:** [https://curbcheck.dragoncorp.net](https://curbcheck.dragoncorp.net)
 
 Curb Check opens on the Austin map. The default view shows audited City of Austin traffic cameras with a usable or partial curb view, including South Congress and West 6th. Pick a destination to get ranked blocks, routed walk times, Park ATX zone codes, and a public garage fallback if the curb does not work out.
 
@@ -85,13 +85,13 @@ Useful routes:
 
 Curb Check publishes a no-login, read-only MCP server for Austin and Seattle street parking.
 
-Endpoint: `https://curb-check.apps.grok.bot/api/mcp`
+Endpoint: `https://curbcheck.dragoncorp.net/api/mcp`
 
 ```json
 {
   "mcpServers": {
     "curb-check": {
-      "url": "https://curb-check.apps.grok.bot/api/mcp"
+      "url": "https://curbcheck.dragoncorp.net/api/mcp"
     }
   }
 }

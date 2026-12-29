@@ -961,8 +961,8 @@ check("stats byCity infers Seattle from stored city and sea- camera ids", () => 
   assert.equal(usageCityFromCameraId("sea-CMR-T01"), "seattle");
   assert.equal(usageCityFromCameraId("564"), "austin");
   assert.equal(resolveUsageCity({ cameraId: "sea-CMR-0191" }), "seattle");
-  assert.equal(resolveUsageCity({ referer: "https://curb-check.apps.grok.bot/?city=seattle" }), "seattle");
-  assert.equal(resolveUsageCity({ referer: "https://curb-check.apps.grok.bot/" }), "austin");
+  assert.equal(resolveUsageCity({ referer: "https://curbcheck.dragoncorp.net/?city=seattle" }), "seattle");
+  assert.equal(resolveUsageCity({ referer: "https://curbcheck.dragoncorp.net/" }), "austin");
 });
 
 check("written feedback validation keeps categories, length, and camera context honest", () => {
@@ -1076,8 +1076,8 @@ check("MCP tools stay read-only and cover Austin and Seattle parking", () => {
   }
   assert.deepEqual([...PARK_ATX_FREE_CODES], ["FREE15ATX1", "FREE15ATX2"]);
   assert.equal(
-    snapshotUrl("https://curb-check.apps.grok.bot", "sea-CMR-0191"),
-    "https://curb-check.apps.grok.bot/api/cameras/sea-CMR-0191/snapshot",
+    snapshotUrl("https://curbcheck.dragoncorp.net", "sea-CMR-0191"),
+    "https://curbcheck.dragoncorp.net/api/cameras/sea-CMR-0191/snapshot",
   );
   const plugin = JSON.parse(readFileSync(new URL("../plugin.json", import.meta.url), "utf8")) as {
     name: string;
@@ -1085,15 +1085,26 @@ check("MCP tools stay read-only and cover Austin and Seattle parking", () => {
     license: string;
     homepage: string;
   };
+  const cursorPlugin = JSON.parse(readFileSync(new URL("../.cursor-plugin/plugin.json", import.meta.url), "utf8")) as {
+    homepage: string;
+    logo: string;
+  };
   const mcp = JSON.parse(readFileSync(new URL("../mcp.json", import.meta.url), "utf8")) as {
     mcpServers: { "curb-check": { url: string; type: string } };
   };
   assert.equal(plugin.name, "curb-check");
   assert.equal(plugin.version, "1.0.0");
   assert.equal(plugin.license, "MIT");
-  assert.equal(plugin.homepage, "https://curb-check.apps.grok.bot");
-  assert.equal(mcp.mcpServers["curb-check"].url, "https://curb-check.apps.grok.bot/api/mcp");
+  assert.equal(plugin.homepage, "https://curbcheck.dragoncorp.net");
+  assert.equal(cursorPlugin.homepage, "https://curbcheck.dragoncorp.net");
+  assert.equal(cursorPlugin.logo, "public/logo.svg");
+  assert.equal(mcp.mcpServers["curb-check"].url, "https://curbcheck.dragoncorp.net/api/mcp");
   assert.equal(mcp.mcpServers["curb-check"].type, "streamable-http");
+  assert.equal(readFileSync(new URL("../public/logo.svg", import.meta.url), "utf8").includes('width="512"'), true);
+  const logoPng = readFileSync(new URL("../public/logo-512.png", import.meta.url));
+  assert.equal(logoPng.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), true);
+  assert.equal(logoPng.readUInt32BE(16), 512);
+  assert.equal(logoPng.readUInt32BE(20), 512);
 });
 
 check("public origin and database guard stay correct for Grok Build and Vercel", () => {
@@ -1183,7 +1194,7 @@ check("client keys hash visitor IPs and never keep the raw address", () => {
 });
 
 await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSON-RPC", async () => {
-  const origin = "https://curb-check.apps.grok.bot";
+  const origin = "https://curbcheck.dragoncorp.net";
   const initialized = await handleMcpPayload(
     {
       jsonrpc: "2.0",
