@@ -2,25 +2,41 @@ import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 const cache = globalThis as unknown as {
   dbPool?: pg.Pool;
   dbLocal?: Promise<PGlite>;
 };
 
+function databaseUrl(): string {
+  return process.env.DATABASE_URL?.trim() ?? "";
+}
+
+export function requiresPersistentDatabase(): boolean {
+  const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+  const vercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL);
+  return published || vercel;
+}
+
+function missingDatabaseError(): Error {
+  if (process.env.VERCEL === "1" || Boolean(process.env.VERCEL)) {
+    return new Error("DATABASE_URL is not set: add the Neon Postgres connection string on Vercel");
+  }
+  return new Error("DATABASE_URL is not set: declare the database in cursor-app.json and publish again");
+}
+
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+  const url = databaseUrl();
+  if (url !== "") {
+    cache.dbPool ??= new pg.Pool({ connectionString: url, max: 5 });
     return (await cache.dbPool.query(text, params)).rows as T[];
   }
   const building =
     process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
-  if (published && !building) {
-    throw new Error("DATABASE_URL is not set: declare the database in cursor-app.json and publish again");
+  if (requiresPersistentDatabase() && !building) {
+    throw missingDatabaseError();
   }
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;
@@ -30,8 +46,9 @@ export async function sql<T = Record<string, unknown>>(
 }
 
 export async function withTransaction<T>(fn: (query: typeof sql) => Promise<T>): Promise<T> {
-  if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+  const url = databaseUrl();
+  if (url !== "") {
+    cache.dbPool ??= new pg.Pool({ connectionString: url, max: 5 });
     const client = await cache.dbPool.connect();
     const query = (async <R = Record<string, unknown>>(text: string, params: unknown[] = []) =>
       (await client.query(text, params)).rows as R[]) as typeof sql;
@@ -50,8 +67,8 @@ export async function withTransaction<T>(fn: (query: typeof sql) => Promise<T>):
 
   const building =
     process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
-  if (published && !building) {
-    throw new Error("DATABASE_URL is not set: declare the database in cursor-app.json and publish again");
+  if (requiresPersistentDatabase() && !building) {
+    throw missingDatabaseError();
   }
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;

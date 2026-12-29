@@ -36,7 +36,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -200,6 +201,154 @@ button {
   box-shadow: none;
   font-weight: 700;
   font-size: 15px;
+}
+
+.feedback-btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.feedback-card {
+  position: relative;
+}
+
+.feedback-card h2 {
+  font-size: 24px;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.feedback-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback-pills .pill {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  box-shadow: none;
+}
+
+.feedback-pills .pill.active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.feedback-field {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.feedback-field textarea,
+.feedback-field input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  padding: 10px 12px;
+  font: inherit;
+  font-weight: 500;
+}
+
+.feedback-field textarea {
+  resize: vertical;
+  min-height: 112px;
+}
+
+.feedback-field small {
+  color: var(--ink-soft);
+  font-weight: 500;
+  justify-self: end;
+}
+
+.feedback-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.modal-card .feedback-error {
+  margin: 0;
+  color: var(--low);
+  font-size: 13px;
+}
+
+.modal-card .feedback-thanks {
+  margin: 18px 0 6px;
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.feedback-submit {
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.feedback-submit:disabled {
+  opacity: 0.7;
+}
+
+.curb-view-rating {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.curb-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.view-vote {
+  width: 40px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+}
+
+.view-vote.active {
+  border-color: var(--ink);
+  background: var(--panel-2);
+}
+
+.view-vote:disabled {
+  cursor: default;
 }
 
 .sr-only {
@@ -1963,6 +2112,27 @@ h3 {
   color: var(--copper-deep);
 }
 
+@media (max-width: 899px) {
+  .map-topbar {
+    position: relative;
+  }
+
+  .feedback-btn {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-height: 36px;
+    padding: 0 12px;
+    background: rgba(255, 250, 243, 0.96);
+    border: 1px solid rgba(228, 216, 200, 0.9);
+    box-shadow: var(--shadow);
+  }
+
+  .top-chrome.searching .feedback-btn {
+    display: none;
+  }
+}
+
 @media (min-width: 900px) {
   .top-chrome {
     left: 18px;
@@ -2260,6 +2430,10 @@ h3 {
     max-width: 72px;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .feedback-btn {
+    padding: 0 12px;
   }
 
   .filters-section .segmented[aria-label="Camera filters"] {

@@ -62,6 +62,23 @@ import {
 } from "../src/lib/usage";
 import { handleMcpPayload, parseMcpBody } from "../src/lib/mcp-protocol";
 import { MCP_TOOLS, PARK_ATX_FREE_CODES, callMcpTool, snapshotUrl } from "../src/lib/mcp-tools";
+import { GROK_APP_ORIGIN, VERCEL_APP_ORIGIN, publicAppOrigin } from "../src/lib/app-origin";
+import { requiresPersistentDatabase } from "../src/lib/db";
+import { NextRequest } from "next/server";
+import {
+  honeypotFilled,
+  isCameraViewVote,
+  isWrittenFeedbackCategory,
+  parseCity,
+  resolveFeedbackCamera,
+  sanitizeFeedbackContact,
+  sanitizeFeedbackMessage,
+} from "../src/lib/product-feedback";
+import { writtenFeedbackRateLimited } from "../src/lib/product-feedback-store";
+import { sql } from "../src/lib/db";
+import { POST as postWrittenFeedback } from "../src/app/api/written-feedback/route";
+import { POST as postCameraView } from "../src/app/api/camera-view/route";
+import { GET as getStats } from "../src/app/api/stats/route";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/curb-six.json", import.meta.url), "utf8")) as {
   zones: CurbZone[];
@@ -884,6 +901,15 @@ check("stats rollup counts Chicago days, unique visitors, searches, and core cam
   assert.equal(camera564?.feedbackCount, 2);
   assert.equal(camera564?.feedbackMatched, 1);
   assert.equal(camera564?.feedbackWrong, 1);
+  assert.equal(camera564?.viewUp, 0);
+  assert.equal(camera564?.viewDown, 0);
+  assert.equal(stats.totals.writtenFeedback, 0);
+  assert.equal(stats.totals.cameraViewUp, 0);
+  assert.equal(stats.totals.cameraViewDown, 0);
+  assert.equal(stats.writtenFeedbackCount, 0);
+  assert.deepEqual(stats.writtenFeedback, []);
+  assert.equal(stats.byCity.austin.totals.writtenFeedback, 0);
+  assert.equal(stats.byCity.seattle.totals.cameraViewUp, 0);
   assert.equal(stats.cameras.find((camera) => camera.cameraId === "6")?.cameraOpens, 1);
   assert.equal(stats.cameras.find((camera) => camera.cameraId === "559")?.city, "austin");
   assert.equal(stats.cameras.find((camera) => camera.cameraId === "559")?.cameraOpens, 1);
@@ -937,6 +963,101 @@ check("stats byCity infers Seattle from stored city and sea- camera ids", () => 
   assert.equal(resolveUsageCity({ referer: "https://curb-check.apps.grok.bot/" }), "austin");
 });
 
+check("written feedback validation keeps categories, length, and camera context honest", () => {
+  assert.equal(parseCity("austin"), "austin");
+  assert.equal(parseCity("seattle"), "seattle");
+  assert.equal(parseCity("nyc"), null);
+  assert.equal(isWrittenFeedbackCategory("General"), true);
+  assert.equal(isWrittenFeedbackCategory("Idea"), true);
+  assert.equal(isWrittenFeedbackCategory("Bug"), true);
+  assert.equal(isWrittenFeedbackCategory("Missing area"), true);
+  assert.equal(isWrittenFeedbackCategory("other"), false);
+  assert.equal(sanitizeFeedbackMessage("  ok  "), null);
+  assert.equal(sanitizeFeedbackMessage("Map is missing Rainey"), "Map is missing Rainey");
+  assert.equal(sanitizeFeedbackMessage("x".repeat(1001))?.length, 1000);
+  assert.equal(sanitizeFeedbackContact("  @ellis  "), "@ellis");
+  assert.equal(sanitizeFeedbackContact("   "), null);
+  assert.equal(honeypotFilled(""), false);
+  assert.equal(honeypotFilled("https://spam.example"), true);
+  assert.equal(isCameraViewVote("up"), true);
+  assert.equal(isCameraViewVote("down"), true);
+  assert.equal(isCameraViewVote("maybe"), false);
+  assert.equal(writtenFeedbackRateLimited(2), false);
+  assert.equal(writtenFeedbackRateLimited(3), true);
+  assert.equal(resolveFeedbackCamera("564", "austin").cameraId, "564");
+  assert.match(resolveFeedbackCamera("564", "austin").cameraName ?? "", /7th/i);
+  assert.deepEqual(resolveFeedbackCamera("564", "seattle"), { cameraId: null, cameraName: null });
+  assert.deepEqual(resolveFeedbackCamera("sea-CMR-0016", "austin"), { cameraId: null, cameraName: null });
+  assert.equal(resolveFeedbackCamera("sea-CMR-0016", "seattle").cameraId, "sea-CMR-0016");
+  assert.deepEqual(resolveFeedbackCamera("", "austin"), { cameraId: null, cameraName: null });
+});
+
+check("stats rollup adds written feedback and curb-view ratings without dropping existing fields", () => {
+  const today = "2026-12-27";
+  const stats = rollupUsageStats({
+    today,
+    generatedAt: "2026-12-27T09:00:00.000Z",
+    events: [
+      { eventType: "camera_open", visitorId: "a", query: "", cameraId: "564", localDate: today },
+      { eventType: "camera_open", visitorId: "sea", query: "", cameraId: "sea-CMR-0016", localDate: today, city: "seattle" },
+    ],
+    history: [{ cameraId: "564", kind: "feedback", status: "accurate", count: 1 }],
+    writtenFeedback: [
+      {
+        id: "fb-2",
+        createdAt: "2026-12-27T10:00:00.000Z",
+        city: "seattle",
+        cameraId: "sea-CMR-0016",
+        cameraName: "Pike",
+        category: "Bug",
+        message: "Snapshot looks stale",
+        contact: null,
+      },
+      {
+        id: "fb-1",
+        createdAt: "2026-12-27T09:00:00.000Z",
+        city: "austin",
+        cameraId: "564",
+        cameraName: "7th St / Colorado St",
+        category: "Idea",
+        message: "Show meter hours sooner",
+        contact: "driver@example.com",
+      },
+    ],
+    writtenFeedbackCount: 2,
+    writtenByCity: { austin: 1, seattle: 1 },
+    viewVotes: [
+      { cameraId: "564", vote: "up", count: 3 },
+      { cameraId: "564", vote: "down", count: 1 },
+      { cameraId: "sea-CMR-0016", vote: "down", count: 2 },
+    ],
+  });
+
+  assert.equal(stats.totals.pageViews, 0);
+  assert.equal(stats.totals.feedback, 1);
+  assert.equal(stats.totals.writtenFeedback, 2);
+  assert.equal(stats.totals.cameraViewUp, 3);
+  assert.equal(stats.totals.cameraViewDown, 3);
+  assert.equal(stats.writtenFeedbackCount, 2);
+  assert.equal(stats.writtenFeedback[0]?.id, "fb-2");
+  assert.equal(stats.writtenFeedback[1]?.contact, "driver@example.com");
+  assert.equal(stats.byCity.austin.totals.writtenFeedback, 1);
+  assert.equal(stats.byCity.austin.totals.cameraViewUp, 3);
+  assert.equal(stats.byCity.austin.totals.cameraViewDown, 1);
+  assert.equal(stats.byCity.seattle.totals.writtenFeedback, 1);
+  assert.equal(stats.byCity.seattle.totals.cameraViewDown, 2);
+  assert.equal(stats.cameras.find((camera) => camera.cameraId === "564")?.viewUp, 3);
+  assert.equal(stats.cameras.find((camera) => camera.cameraId === "564")?.viewDown, 1);
+  assert.equal(stats.cameras.find((camera) => camera.cameraId === "sea-CMR-0016")?.viewDown, 2);
+  assert.ok(stats.today);
+  assert.ok(stats.last7Days);
+  assert.ok(stats.last30Days);
+  assert.ok(Array.isArray(stats.daily));
+  assert.ok(Array.isArray(stats.topSearches));
+  assert.ok(stats.byCity.austin);
+  assert.ok(stats.byCity.seattle);
+});
+
 check("MCP tools stay read-only and cover Austin and Seattle parking", () => {
   assert.deepEqual(
     MCP_TOOLS.map((tool) => tool.name),
@@ -969,6 +1090,65 @@ check("MCP tools stay read-only and cover Austin and Seattle parking", () => {
   assert.equal(plugin.homepage, "https://curb-check.apps.grok.bot");
   assert.equal(mcp.mcpServers["curb-check"].url, "https://curb-check.apps.grok.bot/api/mcp");
   assert.equal(mcp.mcpServers["curb-check"].type, "streamable-http");
+});
+
+check("public origin and database guard stay correct for Grok Build and Vercel", () => {
+  const previous = {
+    APP_ORIGIN: process.env.APP_ORIGIN,
+    NEXT_PUBLIC_APP_ORIGIN: process.env.NEXT_PUBLIC_APP_ORIGIN,
+    VERCEL: process.env.VERCEL,
+    CURSOR_APP_ID: process.env.CURSOR_APP_ID,
+  };
+  try {
+    delete process.env.APP_ORIGIN;
+    delete process.env.NEXT_PUBLIC_APP_ORIGIN;
+    delete process.env.VERCEL;
+    delete process.env.CURSOR_APP_ID;
+    assert.equal(publicAppOrigin(), GROK_APP_ORIGIN);
+    assert.equal(requiresPersistentDatabase(), false);
+
+    process.env.VERCEL = "1";
+    assert.equal(publicAppOrigin(), VERCEL_APP_ORIGIN);
+    assert.equal(requiresPersistentDatabase(), true);
+
+    process.env.NEXT_PUBLIC_APP_ORIGIN = "https://preview.example/";
+    assert.equal(publicAppOrigin(), "https://preview.example");
+
+    process.env.APP_ORIGIN = "https://curbcheck.dragoncorp.net/";
+    assert.equal(publicAppOrigin(), "https://curbcheck.dragoncorp.net");
+
+    delete process.env.VERCEL;
+    process.env.CURSOR_APP_ID = "app_123";
+    delete process.env.APP_ORIGIN;
+    delete process.env.NEXT_PUBLIC_APP_ORIGIN;
+    assert.equal(publicAppOrigin(), GROK_APP_ORIGIN);
+    assert.equal(requiresPersistentDatabase(), true);
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value == null) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+
+  const migrations = [
+    "001_create_driver_reports.sql",
+    "002_curb_side_and_history.sql",
+    "003_history_is_test.sql",
+    "004_usage_events.sql",
+    "005_usage_city.sql",
+    "006_product_feedback.sql",
+  ];
+  for (const file of migrations) {
+    assert.equal(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8").length > 0, true, file);
+  }
+  const migrate = readFileSync(new URL("./migrate.mjs", import.meta.url), "utf8");
+  assert.match(migrate, /DATABASE_URL_UNPOOLED/);
+  assert.match(migrate, /unpooled \|\| pooled/);
+  assert.match(migrate, /schema_migrations/);
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+    scripts: { build: string };
+  };
+  assert.equal(pkg.scripts.build, "next build --turbopack && node scripts/migrate.mjs");
 });
 
 await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSON-RPC", async () => {
@@ -1014,11 +1194,293 @@ await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSO
   assert.equal(parsed.ok, false);
 });
 
+function jsonRequest(url: string, body: unknown): NextRequest {
+  return new NextRequest(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+await checkAsync("written feedback API validates, persists, rate-limits, and ignores honeypot spam", async () => {
+  const visitorId = `testfb${Date.now().toString(36)}`;
+  const clientKey = `c:${visitorId}`;
+  try {
+    const missing = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", { city: "austin", category: "General", message: "no" }),
+    );
+    assert.equal(missing.status, 400);
+
+    const badCity = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "nyc",
+        message: "Need a clearer curb note",
+        visitorId,
+      }),
+    );
+    assert.equal(badCity.status, 400);
+
+    const badCamera = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "austin",
+        cameraId: "sea-CMR-0016",
+        message: "This camera is in the wrong city",
+        visitorId,
+      }),
+    );
+    assert.equal(badCamera.status, 400);
+
+    const honeypot = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "austin",
+        message: "Looks like a bot filled the hidden field",
+        visitorId,
+        website: "https://spam.example",
+      }),
+    );
+    assert.equal(honeypot.status, 200);
+    const honeypotRows = await sql<{ count: string | number }>(
+      "select count(*)::int as count from written_feedback where client_key = $1",
+      [clientKey],
+    );
+    assert.equal(Number(honeypotRows[0]?.count) || 0, 0);
+
+    const saved = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "austin",
+        cameraId: "564",
+        category: "Idea",
+        message: "Show meter hours on the camera card",
+        contact: "driver@example.com",
+        visitorId,
+      }),
+    );
+    assert.equal(saved.status, 200);
+    assert.equal(saved.headers.get("Cache-Control"), "no-store");
+    const savedBody = (await saved.json()) as { ok?: boolean; id?: string; createdAt?: string };
+    assert.equal(savedBody.ok, true);
+    assert.ok(savedBody.id);
+    assert.match(savedBody.createdAt ?? "", /^\d{4}-\d{2}-\d{2}T/);
+
+    const rows = await sql<{
+      id: string;
+      city: string;
+      camera_id: string | null;
+      camera_name: string | null;
+      category: string;
+      message: string;
+      contact: string | null;
+      is_test: boolean;
+    }>(
+      `select id, city, camera_id, camera_name, category, message, contact, is_test
+       from written_feedback where id = $1`,
+      [savedBody.id],
+    );
+    assert.equal(rows[0]?.city, "austin");
+    assert.equal(rows[0]?.camera_id, "564");
+    assert.ok(rows[0]?.camera_name);
+    assert.equal(rows[0]?.category, "Idea");
+    assert.equal(rows[0]?.message, "Show meter hours on the camera card");
+    assert.equal(rows[0]?.contact, "driver@example.com");
+    assert.equal(rows[0]?.is_test, false);
+
+    for (const message of ["Second note about search", "Third note about filters"]) {
+      const extra = await postWrittenFeedback(
+        jsonRequest("http://127.0.0.1/api/written-feedback", {
+          city: "austin",
+          message,
+          visitorId,
+        }),
+      );
+      assert.equal(extra.status, 200);
+    }
+    const limited = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "austin",
+        message: "Fourth note should wait",
+        visitorId,
+      }),
+    );
+    assert.equal(limited.status, 429);
+
+    const testVisitor = `${visitorId}t`;
+    const testSave = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "seattle",
+        message: "Automation note that stats should hide",
+        visitorId: testVisitor,
+        isTest: true,
+      }),
+    );
+    assert.equal(testSave.status, 200);
+  } finally {
+    await sql("delete from written_feedback where client_key = $1 or client_key = $2", [
+      clientKey,
+      `c:${visitorId}t`,
+    ]);
+  }
+});
+
+await checkAsync("camera view ratings persist once per visitor and camera", async () => {
+  const visitorId = `testvw${Date.now().toString(36)}`;
+  const clientKey = `c:${visitorId}`;
+  try {
+    const badVote = await postCameraView(
+      jsonRequest("http://127.0.0.1/api/camera-view", { cameraId: "564", vote: "maybe", visitorId }),
+    );
+    assert.equal(badVote.status, 400);
+
+    const unknown = await postCameraView(
+      jsonRequest("http://127.0.0.1/api/camera-view", { cameraId: "missing", vote: "up", visitorId }),
+    );
+    assert.equal(unknown.status, 400);
+
+    const first = await postCameraView(
+      jsonRequest("http://127.0.0.1/api/camera-view", { cameraId: "564", vote: "up", visitorId }),
+    );
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get("Cache-Control"), "no-store");
+    const firstBody = (await first.json()) as { recorded?: boolean; vote?: string; id?: string };
+    assert.equal(firstBody.recorded, true);
+    assert.equal(firstBody.vote, "up");
+
+    const second = await postCameraView(
+      jsonRequest("http://127.0.0.1/api/camera-view", { cameraId: "564", vote: "down", visitorId }),
+    );
+    const secondBody = (await second.json()) as { recorded?: boolean; vote?: string; id?: string };
+    assert.equal(second.status, 200);
+    assert.equal(secondBody.recorded, false);
+    assert.equal(secondBody.vote, "up");
+    assert.equal(secondBody.id, firstBody.id);
+
+    const rows = await sql<{ vote: string; count: string | number }>(
+      "select vote, count(*)::int as count from camera_view_votes where client_key = $1 group by vote",
+      [clientKey],
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]?.vote, "up");
+    assert.equal(Number(rows[0]?.count) || 0, 1);
+  } finally {
+    await sql("delete from camera_view_votes where client_key = $1", [clientKey]);
+  }
+});
+
+await checkAsync("GET /api/stats keeps existing fields and adds feedback counts", async () => {
+  const visitorId = `testst${Date.now().toString(36)}`;
+  const clientKey = `c:${visitorId}`;
+  const testVisitor = `${visitorId}t`;
+  try {
+    const before = await getStats();
+    assert.equal(before.status, 200);
+    assert.equal(before.headers.get("Cache-Control"), "no-store");
+    type StatsPayload = {
+      totals: Record<string, number>;
+      today: unknown;
+      last7Days: unknown;
+      last30Days: unknown;
+      daily: unknown;
+      topSearches: unknown;
+      cameras: Array<{ cameraId: string; viewUp: number; viewDown: number }>;
+      byCity: { austin: { totals: Record<string, number> }; seattle: { totals: Record<string, number> } };
+      writtenFeedback: Array<{
+        id: string;
+        createdAt: string;
+        city: string;
+        cameraId: string | null;
+        cameraName: string | null;
+        category: string;
+        message: string;
+        contact: string | null;
+      }>;
+      writtenFeedbackCount: number;
+    };
+    const baseline = (await before.json()) as StatsPayload;
+    for (const key of ["totals", "today", "last7Days", "last30Days", "daily", "topSearches", "cameras", "byCity"]) {
+      assert.ok(key in baseline, key);
+    }
+    assert.equal(typeof baseline.totals.pageViews, "number");
+    assert.equal(typeof baseline.totals.checkIns, "number");
+    assert.ok(Array.isArray(baseline.cameras));
+    assert.ok(baseline.byCity.austin);
+    assert.ok(baseline.byCity.seattle);
+
+    const saved = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "austin",
+        cameraId: "564",
+        category: "General",
+        message: "Stats should include this local note",
+        contact: "hq@example.com",
+        visitorId,
+      }),
+    );
+    assert.equal(saved.status, 200);
+    const savedBody = (await saved.json()) as { id: string };
+
+    const hidden = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "austin",
+        message: "Hidden automation note",
+        visitorId: testVisitor,
+        isTest: true,
+      }),
+    );
+    assert.equal(hidden.status, 200);
+
+    const vote = await postCameraView(
+      jsonRequest("http://127.0.0.1/api/camera-view", { cameraId: "564", vote: "down", visitorId }),
+    );
+    assert.equal(vote.status, 200);
+    const hiddenVote = await postCameraView(
+      jsonRequest("http://127.0.0.1/api/camera-view", {
+        cameraId: "564",
+        vote: "up",
+        visitorId: testVisitor,
+        isTest: true,
+      }),
+    );
+    assert.equal(hiddenVote.status, 200);
+
+    const after = await getStats();
+    const stats = (await after.json()) as StatsPayload;
+    assert.equal(stats.writtenFeedbackCount, baseline.writtenFeedbackCount + 1);
+    assert.equal(stats.totals.writtenFeedback, baseline.totals.writtenFeedback + 1);
+    assert.equal(stats.totals.cameraViewDown, baseline.totals.cameraViewDown + 1);
+    assert.equal(stats.byCity.austin.totals.writtenFeedback, baseline.byCity.austin.totals.writtenFeedback + 1);
+    assert.equal(stats.byCity.austin.totals.cameraViewDown, baseline.byCity.austin.totals.cameraViewDown + 1);
+    const item = stats.writtenFeedback.find((entry) => entry.id === savedBody.id);
+    assert.ok(item);
+    assert.equal(item?.city, "austin");
+    assert.equal(item?.cameraId, "564");
+    assert.equal(item?.category, "General");
+    assert.equal(item?.message, "Stats should include this local note");
+    assert.equal(item?.contact, "hq@example.com");
+    assert.match(item?.createdAt ?? "", /^\d{4}-\d{2}-\d{2}T/);
+    assert.equal(
+      stats.writtenFeedback.some((entry) => entry.message === "Hidden automation note"),
+      false,
+    );
+    const camera = stats.cameras.find((entry) => entry.cameraId === "564");
+    assert.equal(camera?.viewDown, (baseline.cameras.find((entry) => entry.cameraId === "564")?.viewDown ?? 0) + 1);
+    assert.equal(camera?.viewUp, baseline.cameras.find((entry) => entry.cameraId === "564")?.viewUp ?? 0);
+  } finally {
+    await sql("delete from written_feedback where client_key = $1 or client_key = $2", [
+      clientKey,
+      `c:${testVisitor}`,
+    ]);
+    await sql("delete from camera_view_votes where client_key = $1 or client_key = $2", [
+      clientKey,
+      `c:${testVisitor}`,
+    ]);
+  }
+});
+
 if (failed) {
   console.error(`\n${failed} check(s) failed`);
   process.exit(1);
 }
 console.log("\nall trust checks passed");
+process.exit(0);
 }
 
 void runAsyncChecks();
