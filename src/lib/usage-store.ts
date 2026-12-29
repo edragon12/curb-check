@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { chicagoClock } from "@/lib/chicago-time";
 import { sql } from "@/lib/db";
+import { loadCameraViewCounts, loadWrittenFeedbackStats } from "@/lib/product-feedback-store";
 import {
   rollupUsageStats,
   type HistoryCountRow,
@@ -58,7 +59,7 @@ export async function recordUsageEvent(input: {
 }
 
 export async function loadUsageStats(): Promise<UsageStats> {
-  const [eventRows, historyRows] = await Promise.all([
+  const [eventRows, historyRows, written, viewVotes] = await Promise.all([
     sql<EventDbRow>(
       `select event_type, visitor_id, query, camera_id, local_date, city
        from usage_events
@@ -70,6 +71,8 @@ export async function loadUsageStats(): Promise<UsageStats> {
        where is_test = false
        group by camera_id, kind, status`,
     ),
+    loadWrittenFeedbackStats(),
+    loadCameraViewCounts(),
   ]);
 
   const events: UsageEventRow[] = eventRows.flatMap((row) => {
@@ -99,5 +102,9 @@ export async function loadUsageStats(): Promise<UsageStats> {
     events,
     history,
     today: chicagoClock().isoDate,
+    writtenFeedback: written.writtenFeedback,
+    writtenFeedbackCount: written.writtenFeedbackCount,
+    writtenByCity: written.writtenByCity,
+    viewVotes,
   });
 }

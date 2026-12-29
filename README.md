@@ -18,6 +18,7 @@ Use the city switcher, or open `?city=seattle`, for Seattle Beta. Seattle street
 - Routed walking times from the destination to each recommended block
 - Public visitor garage fallback, with monthly worker-pass garages behind an optional toggle
 - Anonymous Open / Tight / Full check-ins for a specific curb face
+- No-login written feedback and a one-tap clear-curb-view rating
 - Privacy-friendly usage stats at `GET /api/stats`
 
 Camera visibility, expected demand, and driver check-ins are shown separately. None of them are live computer-vision spot counts. If a time limit or curb rule is missing, the app says so and asks you to check the sign.
@@ -59,6 +60,8 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
 No API keys are required. If `DATABASE_URL` is unset, the app uses a local PGlite database in `.pglite/`. Copy [`.env.example`](.env.example) only if you want to point a local run at Postgres.
 
+Grok Build and Vercel both need Postgres in production. Set `DATABASE_URL`, and on Neon also set `DATABASE_URL_UNPOOLED` for migrations. `npm run build` runs `next build` and then applies `migrations/001` through `migrations/006` idempotently. Set `APP_ORIGIN` or `NEXT_PUBLIC_APP_ORIGIN` when the public host is not the platform default.
+
 ```bash
 npm test
 npm run lint
@@ -73,7 +76,9 @@ Useful routes:
 - `/api/curb` — parking zones and spaces for downtown Austin, South Congress, and West 6th
 - `/api/curb?city=seattle` — SDOT paid curb spaces and paid-occupancy snapshots for core Seattle neighborhoods
 - `/api/history?cameraId=564` — aggregate check-in, parked, and accuracy history
-- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins, with Austin and Seattle `byCity` totals and a `city` field on each camera
+- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins, with Austin and Seattle `byCity` totals, a `city` field on each camera, recent written feedback, and curb-view ratings
+- `/api/written-feedback` — no-login written product feedback
+- `/api/camera-view` — no-login 👍 / 👎 curb-view rating for one camera
 - `/api/mcp` — public read-only Streamable HTTP MCP endpoint
 
 ## MCP Plugin

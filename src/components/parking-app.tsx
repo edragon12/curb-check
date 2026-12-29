@@ -33,6 +33,7 @@ import {
   type MapStyle,
 } from "@/lib/map-style";
 import { SnapshotViewer } from "@/components/snapshot-viewer";
+import { FeedbackDialog } from "@/components/feedback-dialog";
 import { ParkAtxCodeChip } from "@/components/park-atx-code";
 import { formatAge, formatFetchedAt } from "@/lib/chicago-time";
 import { trackCameraOpen, trackPageView, trackSearch } from "@/lib/track";
@@ -227,6 +228,9 @@ export function ParkingApp() {
   const [garageDrawer, setGarageDrawer] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackCamera, setFeedbackCamera] = useState<{ id: string; name: string } | null>(null);
+  const [viewVotes, setViewVotes] = useState<Record<string, "up" | "down">>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const [mapsProvider, setMapsProvider] = useState<MapsProvider>(() =>
@@ -271,6 +275,7 @@ export function ParkingApp() {
   const [historyByCamera, setHistoryByCamera] = useState<Record<string, CameraHistory>>({});
   const [parkAlert, setParkAlert] = useState(false);
   const parkAlertFired = useRef(false);
+  const viewVoteLock = useRef(new Set<string>());
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [destination, setDestination] = useState<GeocodePlace | null>(null);
@@ -679,6 +684,15 @@ export function ParkingApp() {
 
   useEffect(() => {
     if (!selectedCameraId) return;
+    try {
+      const stored = window.sessionStorage.getItem(`curb-check.view-vote:${selectedCameraId}`);
+      if (stored === "up" || stored === "down") {
+        viewVoteLock.current.add(selectedCameraId);
+        setViewVotes((current) => (current[selectedCameraId] ? current : { ...current, [selectedCameraId]: stored }));
+      }
+    } catch {
+      // Session storage is optional.
+    }
     setReportSide(curbSideCode(selectedCameraId));
     let cancelled = false;
     fetch(`/api/history?cameraId=${encodeURIComponent(selectedCameraId)}`, { cache: "no-store" })
@@ -770,6 +784,38 @@ export function ParkingApp() {
       setReportError(error instanceof Error ? error.message : "Could not save that check-in");
     } finally {
       setReportBusy(false);
+    }
+  }
+
+  async function submitViewVote(cameraId: string, vote: "up" | "down") {
+    if (viewVoteLock.current.has(cameraId) || viewVotes[cameraId]) return;
+    viewVoteLock.current.add(cameraId);
+    setViewVotes((current) => ({ ...current, [cameraId]: vote }));
+    try {
+      window.sessionStorage.setItem(`curb-check.view-vote:${cameraId}`, vote);
+    } catch {
+      // Session storage is optional.
+    }
+    try {
+      const visitor = (() => {
+        try {
+          return window.localStorage.getItem("curb-check.visitor-id");
+        } catch {
+          return null;
+        }
+      })();
+      await fetch("/api/camera-view", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cameraId,
+          vote,
+          visitorId: visitor,
+          isTest: window.navigator.webdriver === true,
+        }),
+      });
+    } catch {
+      // The vote already feels saved in this session.
     }
   }
 
@@ -1285,6 +1331,24 @@ export function ParkingApp() {
           >
             i
           </button>
+          <button
+            className="feedback-btn"
+            type="button"
+            onClick={() => {
+              setFeedbackCamera(
+                selectedCamera
+                  ? { id: selectedCamera.id, name: prettyName(selectedCamera.name) }
+                  : null,
+              );
+              setFeedbackOpen(true);
+              setFiltersOpen(false);
+              setLayersOpen(false);
+              setSettingsOpen(false);
+              setAboutOpen(false);
+            }}
+          >
+            Feedback
+          </button>
         </div>
         {query.trim().length >= 2 ? (
           <div className="search-results">
@@ -1707,6 +1771,12 @@ export function ParkingApp() {
                   lng: cameraDest.lng,
                 })
               }
+              viewVote={viewVotes[selectedCamera.id] ?? null}
+              onViewVote={(vote) => submitViewVote(selectedCamera.id, vote)}
+              onAddNote={() => {
+                setFeedbackCamera({ id: selectedCamera.id, name: prettyName(selectedCamera.name) });
+                setFeedbackOpen(true);
+              }}
             />
           </aside>
           <aside className="side-panel" aria-label="Camera details">
@@ -1757,6 +1827,12 @@ export function ParkingApp() {
                   lng: cameraDest.lng,
                 })
               }
+              viewVote={viewVotes[selectedCamera.id] ?? null}
+              onViewVote={(vote) => submitViewVote(selectedCamera.id, vote)}
+              onAddNote={() => {
+                setFeedbackCamera({ id: selectedCamera.id, name: prettyName(selectedCamera.name) });
+                setFeedbackOpen(true);
+              }}
             />
           </aside>
         </>
@@ -2157,6 +2233,18 @@ export function ParkingApp() {
         </div>
       ) : null}
 
+      {feedbackOpen ? (
+        <FeedbackDialog
+          city={cityId}
+          cameraId={feedbackCamera?.id ?? null}
+          cameraName={feedbackCamera?.name ?? null}
+          onClose={() => {
+            setFeedbackOpen(false);
+            setFeedbackCamera(null);
+          }}
+        />
+      ) : null}
+
       {settingsOpen || aboutOpen ? (
         <div
           className="modal"
@@ -2306,6 +2394,9 @@ function CameraDetails({
   nearbyFromDestination,
   onSelectNearby,
   onParked,
+  viewVote,
+  onViewVote,
+  onAddNote,
 }: {
   camera: Camera;
   demand: ReturnType<typeof expectedDemand>;
@@ -2337,6 +2428,9 @@ function CameraDetails({
   nearbyFromDestination: boolean;
   onSelectNearby: (camera: Camera) => void;
   onParked: () => void;
+  viewVote: "up" | "down" | null;
+  onViewVote: (vote: "up" | "down") => void;
+  onAddNote: () => void;
 }) {
   const city = getCity(camera.id.startsWith("sea-") ? "seattle" : "austin");
   const seattleCamera = SEATTLE_CAMERA_BY_ID[camera.id];
@@ -2436,6 +2530,34 @@ function CameraDetails({
               : "Feed unavailable. Try a nearby curb camera."}
           </div>
         ) : null}
+      </div>
+      <div className="curb-view-rating">
+        <span>Clear curb view?</span>
+        <div className="curb-view-actions">
+          <button
+            className={`view-vote${viewVote === "up" ? " active" : ""}`}
+            type="button"
+            aria-pressed={viewVote === "up"}
+            aria-label="Yes, clear curb view"
+            disabled={Boolean(viewVote)}
+            onClick={() => onViewVote("up")}
+          >
+            👍
+          </button>
+          <button
+            className={`view-vote${viewVote === "down" ? " active" : ""}`}
+            type="button"
+            aria-pressed={viewVote === "down"}
+            aria-label="No, unclear curb view"
+            disabled={Boolean(viewVote)}
+            onClick={() => onViewVote("down")}
+          >
+            👎
+          </button>
+          <button className="text-btn" type="button" onClick={onAddNote}>
+            Add note
+          </button>
+        </div>
       </div>
       <div className="freshness">
         <span>

@@ -1,15 +1,22 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
-const url = process.env.DATABASE_URL?.trim() ?? "";
+const pooled = process.env.DATABASE_URL?.trim() ?? "";
+const unpooled = process.env.DATABASE_URL_UNPOOLED?.trim() ?? "";
+const url = unpooled || pooled;
+const onVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL);
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
   .sort();
 if (url === "" || files.length === 0) {
+  if (onVercel && url === "") {
+    console.error("migrate: DATABASE_URL_UNPOOLED or DATABASE_URL is required on Vercel");
+    process.exit(1);
+  }
   console.log("migrate: nothing to do");
   process.exit(0);
 }
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url });
+const client = new pg.Client({ connectionString: url });
 await client.connect();
 try {
   await client.query("set lock_timeout = '60s'");
@@ -18,7 +25,11 @@ try {
     "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
   );
   const done = new Set((await client.query("select name from schema_migrations")).rows.map((r) => r.name));
-  for (const file of files.filter((f) => !done.has(f))) {
+  const pending = files.filter((f) => !done.has(f));
+  if (pending.length === 0) {
+    console.log(`migrate: already applied ${files.join(", ")}`);
+  }
+  for (const file of pending) {
     await client.query("begin");
     try {
       await client.query(await readFile(`migrations/${file}`, "utf8"));

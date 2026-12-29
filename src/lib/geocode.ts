@@ -1,5 +1,6 @@
 import { getCity, type CityId } from "@/cities";
 import { haversineMeters } from "@/lib/geo";
+import { publicAppOrigin } from "@/lib/app-origin";
 import { compactSearchText, matchSearchScore, placesAreDuplicate } from "@/lib/place-search";
 
 export type GeocodePlace = {
@@ -38,7 +39,9 @@ const cache = new Map<string, CacheEntry>();
 let queue: Promise<void> = Promise.resolve();
 let lastRequestAt = 0;
 
-const USER_AGENT = "CurbCheck/1.0 (downtown Austin parking prototype; https://curb-check.apps.grok.bot)";
+function geocodeUserAgent(): string {
+  return `CurbCheck/1.0 (downtown Austin parking prototype; ${publicAppOrigin()})`;
+}
 
 type PhotonFeature = {
   geometry?: { coordinates?: unknown };
@@ -217,7 +220,7 @@ async function fetchJson(url: string, timeoutMs: number, fetchImpl: typeof fetch
   const response = await fetchImpl(url, {
     headers: {
       Accept: "application/json",
-      "User-Agent": USER_AGENT,
+      "User-Agent": geocodeUserAgent(),
     },
     signal: AbortSignal.timeout(timeoutMs),
     cache: "no-store",

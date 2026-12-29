@@ -18,7 +18,7 @@ import { defaultStayChoice, matchBlockZones, meterScheduleForCamera, type StayHo
 import { formatWalkLabel, lookupWalkRoutes } from "@/lib/walk-time";
 
 export const PARK_ATX_FREE_CODES = ["FREE15ATX1", "FREE15ATX2"] as const;
-export const PUBLIC_APP_ORIGIN = "https://curb-check.apps.grok.bot";
+export { publicAppOrigin, PUBLIC_APP_ORIGIN } from "@/lib/app-origin";
 
 const READ_ONLY = {
   readOnlyHint: true,

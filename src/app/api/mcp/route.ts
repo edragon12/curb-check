@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { handleMcpPayload, parseMcpBody } from "@/lib/mcp-protocol";
-import { PUBLIC_APP_ORIGIN } from "@/lib/mcp-tools";
+import { publicAppOrigin } from "@/lib/app-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ function publicOrigin(request: NextRequest): string {
     const proto = request.headers.get("x-forwarded-proto") ?? "http";
     return `${proto}://${host}`;
   }
-  return PUBLIC_APP_ORIGIN;
+  return publicAppOrigin();
 }
 
 export async function OPTIONS() {
