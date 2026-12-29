@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { auditOf, CURB_CAMERA_IDS } from "../src/data/audit";
 import { CAMERA_BY_ID } from "../src/data/cameras";
@@ -79,6 +80,7 @@ import { sql } from "../src/lib/db";
 import { POST as postWrittenFeedback } from "../src/app/api/written-feedback/route";
 import { POST as postCameraView } from "../src/app/api/camera-view/route";
 import { GET as getStats } from "../src/app/api/stats/route";
+import { clientKeyFromRequest, hashVisitorIp } from "../src/lib/reports-store";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/curb-six.json", import.meta.url), "utf8")) as {
   zones: CurbZone[];
@@ -1011,7 +1013,7 @@ check("stats rollup adds written feedback and curb-view ratings without dropping
         cameraName: "Pike",
         category: "Bug",
         message: "Snapshot looks stale",
-        contact: null,
+        hasContact: false,
       },
       {
         id: "fb-1",
@@ -1021,7 +1023,7 @@ check("stats rollup adds written feedback and curb-view ratings without dropping
         cameraName: "7th St / Colorado St",
         category: "Idea",
         message: "Show meter hours sooner",
-        contact: "driver@example.com",
+        hasContact: true,
       },
     ],
     writtenFeedbackCount: 2,
@@ -1040,7 +1042,9 @@ check("stats rollup adds written feedback and curb-view ratings without dropping
   assert.equal(stats.totals.cameraViewDown, 3);
   assert.equal(stats.writtenFeedbackCount, 2);
   assert.equal(stats.writtenFeedback[0]?.id, "fb-2");
-  assert.equal(stats.writtenFeedback[1]?.contact, "driver@example.com");
+  assert.equal(stats.writtenFeedback[0]?.hasContact, false);
+  assert.equal(stats.writtenFeedback[1]?.hasContact, true);
+  assert.equal("contact" in (stats.writtenFeedback[1] ?? {}), false);
   assert.equal(stats.byCity.austin.totals.writtenFeedback, 1);
   assert.equal(stats.byCity.austin.totals.cameraViewUp, 3);
   assert.equal(stats.byCity.austin.totals.cameraViewDown, 1);
@@ -1151,6 +1155,33 @@ check("public origin and database guard stay correct for Grok Build and Vercel",
   assert.equal(pkg.scripts.build, "next build --turbopack && node scripts/migrate.mjs");
 });
 
+check("client keys hash visitor IPs and never keep the raw address", () => {
+  const previousSalt = process.env.IP_HASH_SALT;
+  try {
+    delete process.env.IP_HASH_SALT;
+    const ip = "203.0.113.9";
+    const expected = `ip:${createHash("sha256").update(`curb-check-ip-v1:${ip}`).digest("hex")}`;
+    const key = clientKeyFromRequest({
+      clientId: null,
+      forwardedFor: `${ip}, 10.0.0.1`,
+      realIp: "198.51.100.4",
+    });
+    assert.equal(key, expected);
+    assert.equal(key.includes(ip), false);
+    assert.equal(hashVisitorIp(ip), expected);
+    assert.match(key, /^ip:[0-9a-f]{64}$/);
+
+    process.env.IP_HASH_SALT = "custom-salt";
+    const salted = clientKeyFromRequest({ clientId: "", forwardedFor: null, realIp: ip });
+    assert.equal(salted, `ip:${createHash("sha256").update(`custom-salt:${ip}`).digest("hex")}`);
+    assert.notEqual(salted, expected);
+    assert.equal(salted.includes(ip), false);
+  } finally {
+    if (previousSalt == null) delete process.env.IP_HASH_SALT;
+    else process.env.IP_HASH_SALT = previousSalt;
+  }
+});
+
 await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSON-RPC", async () => {
   const origin = "https://curb-check.apps.grok.bot";
   const initialized = await handleMcpPayload(
@@ -1194,11 +1225,17 @@ await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSO
   assert.equal(parsed.ok, false);
 });
 
-function jsonRequest(url: string, body: unknown): NextRequest {
+function jsonRequest(url: string, body: unknown, headers?: Record<string, string>): NextRequest {
   return new NextRequest(url, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify(body),
+  });
+}
+
+function statsRequest(authorization?: string): NextRequest {
+  return new NextRequest("http://127.0.0.1/api/stats", {
+    headers: authorization ? { authorization } : undefined,
   });
 }
 
@@ -1370,7 +1407,7 @@ await checkAsync("GET /api/stats keeps existing fields and adds feedback counts"
   const clientKey = `c:${visitorId}`;
   const testVisitor = `${visitorId}t`;
   try {
-    const before = await getStats();
+    const before = await getStats(statsRequest());
     assert.equal(before.status, 200);
     assert.equal(before.headers.get("Cache-Control"), "no-store");
     type StatsPayload = {
@@ -1390,7 +1427,8 @@ await checkAsync("GET /api/stats keeps existing fields and adds feedback counts"
         cameraName: string | null;
         category: string;
         message: string;
-        contact: string | null;
+        hasContact: boolean;
+        contact?: string | null;
       }>;
       writtenFeedbackCount: number;
     };
@@ -1441,7 +1479,7 @@ await checkAsync("GET /api/stats keeps existing fields and adds feedback counts"
     );
     assert.equal(hiddenVote.status, 200);
 
-    const after = await getStats();
+    const after = await getStats(statsRequest());
     const stats = (await after.json()) as StatsPayload;
     assert.equal(stats.writtenFeedbackCount, baseline.writtenFeedbackCount + 1);
     assert.equal(stats.totals.writtenFeedback, baseline.totals.writtenFeedback + 1);
@@ -1454,8 +1492,28 @@ await checkAsync("GET /api/stats keeps existing fields and adds feedback counts"
     assert.equal(item?.cameraId, "564");
     assert.equal(item?.category, "General");
     assert.equal(item?.message, "Stats should include this local note");
-    assert.equal(item?.contact, "hq@example.com");
+    assert.equal(item?.hasContact, true);
+    assert.equal("contact" in (item ?? {}), false);
+    assert.equal(JSON.stringify(stats).includes("hq@example.com"), false);
     assert.match(item?.createdAt ?? "", /^\d{4}-\d{2}-\d{2}T/);
+
+    const previousToken = process.env.STATS_ADMIN_TOKEN;
+    process.env.STATS_ADMIN_TOKEN = "stats-admin-test-token";
+    try {
+      const denied = await getStats(statsRequest("Bearer wrong-token"));
+      const deniedStats = (await denied.json()) as StatsPayload;
+      const deniedItem = deniedStats.writtenFeedback.find((entry) => entry.id === savedBody.id);
+      assert.equal("contact" in (deniedItem ?? {}), false);
+
+      const allowed = await getStats(statsRequest("Bearer stats-admin-test-token"));
+      const allowedStats = (await allowed.json()) as StatsPayload;
+      const allowedItem = allowedStats.writtenFeedback.find((entry) => entry.id === savedBody.id);
+      assert.equal(allowedItem?.hasContact, true);
+      assert.equal(allowedItem?.contact, "hq@example.com");
+    } finally {
+      if (previousToken == null) delete process.env.STATS_ADMIN_TOKEN;
+      else process.env.STATS_ADMIN_TOKEN = previousToken;
+    }
     assert.equal(
       stats.writtenFeedback.some((entry) => entry.message === "Hidden automation note"),
       false,
@@ -1472,6 +1530,30 @@ await checkAsync("GET /api/stats keeps existing fields and adds feedback counts"
       clientKey,
       `c:${testVisitor}`,
     ]);
+  }
+});
+
+await checkAsync("camera view ratings store a hashed IP when no visitor id is sent", async () => {
+  const ip = "203.0.113.77";
+  const clientKey = hashVisitorIp(ip);
+  try {
+    const vote = await postCameraView(
+      jsonRequest(
+        "http://127.0.0.1/api/camera-view",
+        { cameraId: "564", vote: "up", isTest: true },
+        { "x-forwarded-for": ip },
+      ),
+    );
+    assert.equal(vote.status, 200);
+    const rows = await sql<{ client_key: string }>(
+      "select client_key from camera_view_votes where client_key = $1 or client_key = $2",
+      [clientKey, `ip:${ip}`],
+    );
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]?.client_key, clientKey);
+    assert.equal(rows[0]?.client_key.includes(ip), false);
+  } finally {
+    await sql("delete from camera_view_votes where client_key = $1 or client_key = $2", [clientKey, `ip:${ip}`]);
   }
 });
 

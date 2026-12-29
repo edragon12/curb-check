@@ -76,7 +76,7 @@ Useful routes:
 - `/api/curb` — parking zones and spaces for downtown Austin, South Congress, and West 6th
 - `/api/curb?city=seattle` — SDOT paid curb spaces and paid-occupancy snapshots for core Seattle neighborhoods
 - `/api/history?cameraId=564` — aggregate check-in, parked, and accuracy history
-- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins, with Austin and Seattle `byCity` totals, a `city` field on each camera, recent written feedback, and curb-view ratings
+- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins, with Austin and Seattle `byCity` totals, a `city` field on each camera, recent written feedback without contact details, and curb-view ratings
 - `/api/written-feedback` — no-login written product feedback
 - `/api/camera-view` — no-login 👍 / 👎 curb-view rating for one camera
 - `/api/mcp` — public read-only Streamable HTTP MCP endpoint

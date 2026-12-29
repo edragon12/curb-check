@@ -20,7 +20,8 @@ export type WrittenFeedbackItem = {
   cameraName: string | null;
   category: WrittenFeedbackCategory;
   message: string;
-  contact: string | null;
+  hasContact: boolean;
+  contact?: string | null;
 };
 
 export type CameraViewCountRow = {
