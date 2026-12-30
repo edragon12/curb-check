@@ -7,12 +7,13 @@ import {
   sanitizeSearchQuery,
   sanitizeVisitorId,
 } from "@/lib/usage";
+import { coarseVisitSource } from "@/lib/usage-source";
 import { recordUsageEvent } from "@/lib/usage-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_BODY_BYTES = 1000;
+const MAX_BODY_BYTES = 2000;
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {
@@ -46,6 +47,10 @@ export async function POST(request: NextRequest) {
     query?: unknown;
     cameraId?: unknown;
     city?: unknown;
+    referrer?: unknown;
+    utmSource?: unknown;
+    ref?: unknown;
+    via?: unknown;
     isTest?: unknown;
   };
 
@@ -82,6 +87,15 @@ export async function POST(request: NextRequest) {
         cameraId,
         referer: request.headers.get("referer"),
       }),
+      source:
+        input.type === "page_view"
+          ? coarseVisitSource({
+              referrer: input.referrer,
+              utmSource: input.utmSource,
+              ref: input.ref,
+              via: input.via,
+            })
+          : null,
       isTest: input.isTest === true,
     });
   } catch {

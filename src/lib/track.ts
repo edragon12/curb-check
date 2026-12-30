@@ -20,6 +20,15 @@ function isTestTraffic(): boolean {
   }
 }
 
+function coarseReferrer(value: string): string {
+  if (!value) return "";
+  try {
+    return new URL(value).hostname;
+  } catch {
+    return "";
+  }
+}
+
 function sendEvent(payload: Record<string, unknown>) {
   try {
     const body = JSON.stringify({
@@ -43,7 +52,14 @@ function sendEvent(payload: Record<string, unknown>) {
 }
 
 export function trackPageView() {
-  sendEvent({ type: "page_view" });
+  const params = new URLSearchParams(window.location.search);
+  sendEvent({
+    type: "page_view",
+    referrer: coarseReferrer(document.referrer),
+    utmSource: params.get("utm_source") || "",
+    ref: params.get("ref") || "",
+    via: params.get("via") || "",
+  });
 }
 
 export function trackSearch(query: string) {

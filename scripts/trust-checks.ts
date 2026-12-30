@@ -81,6 +81,10 @@ import { POST as postWrittenFeedback } from "../src/app/api/written-feedback/rou
 import { POST as postCameraView } from "../src/app/api/camera-view/route";
 import { GET as getStats } from "../src/app/api/stats/route";
 import { clientKeyFromRequest, hashVisitorIp } from "../src/lib/reports-store";
+import { POST as postUsageEvent } from "../src/app/api/events/route";
+import { hashVisitorId } from "../src/lib/usage-store";
+import { oldHostRedirectUrl } from "../src/lib/old-host-redirect";
+import { coarseVisitSource, sanitizeReferrerHost, sanitizeSourceTag } from "../src/lib/usage-source";
 
 const fixture = JSON.parse(readFileSync(new URL("./fixtures/curb-six.json", import.meta.url), "utf8")) as {
   zones: CurbZone[];
@@ -756,6 +760,186 @@ check("usage tracking sanitizes queries, visitor ids, and bot agents", () => {
   assert.equal(isBotUserAgent(""), true);
 });
 
+check("old Grok host redirects page visits and leaves APIs and other hosts alone", () => {
+  const page = {
+    method: "GET",
+    accept: "text/html",
+    fetchDest: "document",
+    fetchMode: "navigate",
+    vercel: false,
+    publishedGrokApp: false,
+  };
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "?city=seattle",
+      host: "curb-check.apps.grok.bot",
+      forwardedHost: null,
+    }),
+    "https://curbcheck.dragoncorp.net/?city=seattle&via=old-link",
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "?city=seattle&utm_source=reddit",
+      host: "curb-check.apps.grok.bot",
+      forwardedHost: "curb-check.apps.grok.bot",
+    }),
+    "https://curbcheck.dragoncorp.net/?city=seattle&utm_source=reddit&via=old-link",
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/api/stats",
+      search: "",
+      host: "curb-check.apps.grok.bot",
+      forwardedHost: null,
+    }),
+    null,
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/api/mcp",
+      search: "",
+      host: "curb-check.apps.grok.bot",
+      forwardedHost: null,
+    }),
+    null,
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "?city=seattle",
+      host: "curbcheck.dragoncorp.net",
+      forwardedHost: null,
+    }),
+    null,
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "",
+      host: "curb-check-git-preview.vercel.app",
+      forwardedHost: null,
+      vercel: true,
+    }),
+    null,
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "",
+      host: "127.0.0.1:3000",
+      forwardedHost: null,
+    }),
+    null,
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "",
+      host: "localhost:3000",
+      forwardedHost: null,
+    }),
+    null,
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      method: "GET",
+      accept: "application/json",
+      fetchDest: null,
+      fetchMode: null,
+      pathname: "/",
+      search: "",
+      host: "curb-check.apps.grok.bot",
+      forwardedHost: null,
+    }),
+    null,
+  );
+  const redirected = oldHostRedirectUrl({
+    ...page,
+    pathname: "/",
+    search: "?via=old-link",
+    host: "curbcheck.dragoncorp.net",
+    forwardedHost: null,
+  });
+  assert.equal(redirected, null);
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "?city=seattle",
+      host: "internal.grok.local",
+      forwardedHost: null,
+      publishedGrokApp: true,
+      publicOrigin: "https://curb-check.apps.grok.bot",
+    }),
+    "https://curbcheck.dragoncorp.net/?city=seattle&via=old-link",
+  );
+  assert.equal(
+    oldHostRedirectUrl({
+      ...page,
+      pathname: "/",
+      search: "?city=seattle",
+      host: "internal.grok.local",
+      forwardedHost: null,
+      publishedGrokApp: true,
+      vercel: true,
+    }),
+    null,
+  );
+});
+
+check("visit sources keep only a coarse hostname or tag", () => {
+  assert.equal(sanitizeReferrerHost("https://www.reddit.com/r/austin/comments/abc?utm=1"), "www.reddit.com");
+  assert.equal(sanitizeReferrerHost("https://curbcheck.dragoncorp.net/?city=seattle"), null);
+  assert.equal(sanitizeReferrerHost("https://curb-check.apps.grok.bot/"), null);
+  assert.equal(sanitizeReferrerHost("https://203.0.113.10/path"), null);
+  assert.equal(sanitizeSourceTag(" Reddit "), "reddit");
+  assert.equal(sanitizeSourceTag("https://evil.example/path"), null);
+  assert.equal(sanitizeSourceTag("x".repeat(80))?.length, 32);
+  assert.equal(
+    coarseVisitSource({
+      referrer: "https://t.co/abc?x=1",
+      utmSource: "",
+      ref: "",
+      via: "",
+    }),
+    "t.co",
+  );
+  assert.equal(coarseVisitSource({ referrer: "", utmSource: "", ref: "", via: "" }), "direct");
+  assert.equal(
+    coarseVisitSource({
+      referrer: "https://www.reddit.com/r/seattle",
+      via: "old-link",
+    }),
+    "old-link/www.reddit.com",
+  );
+  assert.equal(
+    coarseVisitSource({
+      referrer: "https://curb-check.apps.grok.bot/?city=seattle",
+    }),
+    "old-link",
+  );
+  assert.equal(
+    coarseVisitSource({
+      referrer: "https://x.com/launch",
+      utmSource: "newsletter",
+      via: "old-link",
+    }),
+    "old-link/newsletter",
+  );
+  assert.equal(coarseVisitSource({ referrer: "not a url", utmSource: "<script>" }), "direct");
+});
+
 check("city switcher defaults to Austin and accepts Seattle", () => {
   assert.equal(parseCityId(null), "austin");
   assert.equal(parseCityId("austin"), "austin");
@@ -1058,8 +1242,38 @@ check("stats rollup adds written feedback and curb-view ratings without dropping
   assert.ok(stats.last30Days);
   assert.ok(Array.isArray(stats.daily));
   assert.ok(Array.isArray(stats.topSearches));
+  assert.ok(Array.isArray(stats.topSources));
+  assert.ok(Array.isArray(stats.topSourcesToday));
+  assert.ok(Array.isArray(stats.topSourcesLast7Days));
   assert.ok(stats.byCity.austin);
   assert.ok(stats.byCity.seattle);
+});
+
+check("stats rollup adds coarse page-view sources without changing existing totals", () => {
+  const today = "2026-12-27";
+  const stats = rollupUsageStats({
+    today,
+    generatedAt: "2026-12-27T09:00:00.000Z",
+    events: [
+      { eventType: "page_view", visitorId: "a", query: "", cameraId: null, localDate: today, source: "old-link/reddit.com" },
+      { eventType: "page_view", visitorId: "b", query: "", cameraId: null, localDate: today, source: "direct" },
+      { eventType: "page_view", visitorId: "c", query: "", cameraId: null, localDate: "2026-12-26", source: "t.co" },
+      { eventType: "page_view", visitorId: "d", query: "", cameraId: null, localDate: "2026-12-01", source: null },
+      { eventType: "search", visitorId: "a", query: "City Hall", cameraId: null, localDate: today, source: "direct" },
+    ],
+    history: [],
+  });
+  assert.equal(stats.totals.pageViews, 4);
+  assert.deepEqual(stats.topSourcesToday, [
+    { source: "direct", count: 1 },
+    { source: "old-link/reddit.com", count: 1 },
+  ]);
+  assert.deepEqual(stats.topSourcesLast7Days, [
+    { source: "direct", count: 1 },
+    { source: "old-link/reddit.com", count: 1 },
+    { source: "t.co", count: 1 },
+  ]);
+  assert.equal(stats.topSources.some((row) => row.source === "unknown" && row.count === 1), true);
 });
 
 check("MCP tools stay read-only and cover Austin and Seattle parking", () => {
@@ -1152,6 +1366,7 @@ check("public origin and database guard stay correct for Grok Build and Vercel",
     "004_usage_events.sql",
     "005_usage_city.sql",
     "006_product_feedback.sql",
+    "007_usage_source.sql",
   ];
   for (const file of migrations) {
     assert.equal(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8").length > 0, true, file);
@@ -1452,6 +1667,7 @@ await checkAsync("GET /api/stats keeps existing fields and adds feedback counts"
     assert.ok(Array.isArray(baseline.cameras));
     assert.ok(baseline.byCity.austin);
     assert.ok(baseline.byCity.seattle);
+    assert.ok(Array.isArray((baseline as StatsPayload & { topSources?: unknown }).topSources));
 
     const saved = await postWrittenFeedback(
       jsonRequest("http://127.0.0.1/api/written-feedback", {
@@ -1565,6 +1781,36 @@ await checkAsync("camera view ratings store a hashed IP when no visitor id is se
     assert.equal(rows[0]?.client_key.includes(ip), false);
   } finally {
     await sql("delete from camera_view_votes where client_key = $1 or client_key = $2", [clientKey, `ip:${ip}`]);
+  }
+});
+
+await checkAsync("page views store a coarse source and never a full referrer URL", async () => {
+  const visitorId = `testsrc${Date.now().toString(36)}`;
+  const hashed = hashVisitorId(visitorId);
+  try {
+    const response = await postUsageEvent(
+      new NextRequest("http://127.0.0.1/api/events", {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0" },
+        body: JSON.stringify({
+          type: "page_view",
+          visitorId,
+          isTest: true,
+          referrer: "https://www.reddit.com/r/austin/comments/xyz?foo=bar",
+          via: "old-link",
+        }),
+      }),
+    );
+    assert.equal(response.status, 200);
+    const rows = await sql<{ source: string | null }>(
+      "select source from usage_events where visitor_id = $1",
+      [hashed],
+    );
+    assert.equal(rows[0]?.source, "old-link/www.reddit.com");
+    assert.equal(JSON.stringify(rows).includes("/r/austin"), false);
+    assert.equal(JSON.stringify(rows).includes("foo=bar"), false);
+  } finally {
+    await sql("delete from usage_events where visitor_id = $1", [hashed]);
   }
 });
 
