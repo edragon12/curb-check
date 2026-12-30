@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --tsconfig tsconfig.json scripts/trust-checks.ts"
+    "test": "tsx --tsconfig tsconfig.json scripts/trust-checks.ts && tsx --tsconfig tsconfig.json scripts/migrate-guard-checks.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

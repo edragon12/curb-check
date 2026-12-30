@@ -1,10 +1,24 @@
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
+const onVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL);
+if (onVercel) {
+  const vercelEnv = process.env.VERCEL_ENV?.trim() ?? "";
+  if (vercelEnv === "") {
+    console.error("migrate: VERCEL is set but VERCEL_ENV is missing or empty");
+    process.exit(1);
+  }
+  if (vercelEnv !== "production") {
+    console.log(
+      `migrate: skipping migrations because VERCEL_ENV is ${vercelEnv}; migrations run only when VERCEL_ENV is production`,
+    );
+    process.exit(0);
+  }
+}
+
 const pooled = process.env.DATABASE_URL?.trim() ?? "";
 const unpooled = process.env.DATABASE_URL_UNPOOLED?.trim() ?? "";
 const url = unpooled || pooled;
-const onVercel = process.env.VERCEL === "1" || Boolean(process.env.VERCEL);
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
   .sort();
