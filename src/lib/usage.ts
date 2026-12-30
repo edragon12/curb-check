@@ -3,6 +3,7 @@ import { CAMERA_BY_ID, CAMERA_IDS, CAMERAS } from "@/data/cameras";
 import { SEATTLE_CAMERA_BY_ID, SEATTLE_CAMERAS } from "@/data/seattle-cameras";
 import { chicagoClock } from "@/lib/chicago-time";
 import type { CameraViewCountRow, WrittenFeedbackItem } from "@/lib/product-feedback";
+import { storedVisitSource, TOP_SOURCE_LIMIT } from "@/lib/usage-source";
 
 export const USAGE_TIMEZONE = "America/Chicago";
 export const SEARCH_QUERY_MAX = 80;
@@ -18,6 +19,7 @@ export type UsageEventRow = {
   cameraId: string | null;
   localDate: string;
   city?: string | null;
+  source?: string | null;
 };
 
 export type HistoryCountRow = {
@@ -95,6 +97,9 @@ export type UsageStats = {
   byCity: Record<CityId, CityUsageStats>;
   writtenFeedback: WrittenFeedbackItem[];
   writtenFeedbackCount: number;
+  topSources: Array<{ source: string; count: number }>;
+  topSourcesToday: Array<{ source: string; count: number }>;
+  topSourcesLast7Days: Array<{ source: string; count: number }>;
 };
 
 const BOT_UA =
@@ -254,6 +259,9 @@ export function rollupUsageStats(input: {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, 10)
     .map(([query, count]) => ({ query, count }));
+  const topSources = topVisitSources(input.events, null);
+  const topSourcesToday = topVisitSources(input.events, new Set([today]));
+  const topSourcesLast7Days = topVisitSources(input.events, last7);
 
   const opensByCamera = new Map<string, number>();
   for (const event of input.events) {
@@ -350,7 +358,28 @@ export function rollupUsageStats(input: {
     byCity,
     writtenFeedback,
     writtenFeedbackCount,
+    topSources,
+    topSourcesToday,
+    topSourcesLast7Days,
   };
+}
+
+function topVisitSources(
+  events: UsageEventRow[],
+  dates: Set<string> | null,
+): Array<{ source: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const event of events) {
+    if (event.eventType !== "page_view") continue;
+    if (dates && !dates.has(event.localDate)) continue;
+    const source = storedVisitSource(event.source);
+    counts.set(source, (counts.get(source) ?? 0) + 1);
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const top = ranked.slice(0, TOP_SOURCE_LIMIT).map(([source, count]) => ({ source, count }));
+  const rest = ranked.slice(TOP_SOURCE_LIMIT).reduce((sum, [, count]) => sum + count, 0);
+  if (rest > 0) top.push({ source: "other", count: rest });
+  return top;
 }
 
 function cityStats(

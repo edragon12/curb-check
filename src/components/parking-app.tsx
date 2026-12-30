@@ -2297,6 +2297,7 @@ export function ParkingApp() {
                   <li>Expected demand is an estimate from Austin day and time patterns and nearby curb type. Camera visibility and driver check-ins are shown separately. None of these are live computer-vision counts.</li>
                   <li>Curb-rule fit uses mapped Austin parking zones for the arrival time and stay you pick. If the rules are missing or unclear, the app says to check the signs.</li>
                   <li>Driver check-ins are community Open / Tight / Full reports for a specific curb face from the last 20 minutes. Privacy-safe aggregate history is kept without names, accounts, or raw IP addresses.</li>
+                  <li>Page views store a coarse source only: an external site hostname, a short campaign tag, direct, or old-link when the visit came through the earlier Grok Build address. Full links are not kept.</li>
                   <li>The default garage fallback is a curated set of public visitor garages. Affordable Parking Program pins are monthly worker passes and stay off unless you turn them on.</li>
                   <li>Satellite view uses Esri World Imagery with Esri street and place labels. Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</li>
                 </ul>
@@ -2322,6 +2323,7 @@ export function ParkingApp() {
                   <li>Paid-block occupancy comes from SDOT Paid Parking snapshots. The app shows paidoccupancy / parkingspacecount with the dataset timestamp and age. That ratio is not a real-time curb count.</li>
                   <li>Public garage fallback uses curated entrance addresses. Garage hours stay marked unverified until checked.</li>
                   <li>Driver check-ins are community Open / Tight / Full reports for a specific curb face from the last 20 minutes.</li>
+                  <li>Page views store a coarse source only: an external site hostname, a short campaign tag, direct, or old-link when the visit came through the earlier Grok Build address. Full links are not kept.</li>
                   <li>Satellite view uses Esri World Imagery with Esri street and place labels. Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.</li>
                 </ul>
                 <p>

@@ -19,6 +19,7 @@ type EventDbRow = {
   camera_id: string | null;
   local_date: string;
   city: string | null;
+  source: string | null;
 };
 
 type HistoryDbRow = {
@@ -38,13 +39,14 @@ export async function recordUsageEvent(input: {
   query: string;
   cameraId: string | null;
   city: string | null;
+  source: string | null;
   isTest: boolean;
 }): Promise<void> {
   const clock = chicagoClock();
   await sql(
     `insert into usage_events
-      (id, event_type, visitor_id, query, camera_id, city, local_date, created_at, is_test)
-     values ($1, $2, $3, $4, $5, $6, $7, now(), $8)`,
+      (id, event_type, visitor_id, query, camera_id, city, source, local_date, created_at, is_test)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, now(), $9)`,
     [
       `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       input.eventType,
@@ -52,6 +54,7 @@ export async function recordUsageEvent(input: {
       input.query,
       input.cameraId,
       input.city,
+      input.source,
       clock.isoDate,
       input.isTest,
     ],
@@ -81,7 +84,7 @@ function publicWrittenFeedback(
 export async function loadUsageStats(options?: { includeContact?: boolean }): Promise<UsageStats> {
   const [eventRows, historyRows, written, viewVotes] = await Promise.all([
     sql<EventDbRow>(
-      `select event_type, visitor_id, query, camera_id, local_date, city
+      `select event_type, visitor_id, query, camera_id, local_date, city, source
        from usage_events
        where is_test = false`,
     ),
@@ -107,6 +110,7 @@ export async function loadUsageStats(options?: { includeContact?: boolean }): Pr
         cameraId: row.camera_id,
         localDate: row.local_date,
         city: row.city,
+        source: row.source,
       },
     ];
   });
