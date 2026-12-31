@@ -2250,14 +2250,10 @@ export function ParkingApp() {
                 key={block.camera.id}
                 onClick={() => setFlyTo({ lat: block.destLat, lng: block.destLng, zoom: 17, mode: "atLeast" })}
               >
-                <div className="rank-label">
-                  {block.rankLabel}
-                  {block.verifiedFit ? " · Fits published rules" : " · Unverified — check signs"}
-                </div>
+                <div className="rank-label">{block.rankLabel}</div>
                 <h3>{block.blockLabel}</h3>
                 <p className="meta">
                   {walkOrStraightLine(block.destLat, block.destLng, straightLineLabel(block.meters))}
-                  {block.stay.costLabel ? ` · ${block.stay.costLabel}` : ""}
                 </p>
                 <p className="meta">
                   {block.cameraNote ?? `Camera: ${prettyName(block.camera.name)}`} · {district}

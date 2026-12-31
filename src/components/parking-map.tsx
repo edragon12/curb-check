@@ -843,14 +843,28 @@ export function ParkingMap({
       (next, point) => next.extend([point.lng, point.lat]),
       new LngLatBounds([fitRequest.points[0].lng, fitRequest.points[0].lat], [fitRequest.points[0].lng, fitRequest.points[0].lat]),
     );
-    const mobile = window.innerWidth < 900;
-    map.fitBounds(bounds, {
-      padding: mobile
-        ? { top: 112, bottom: resultsOpen || sheetOpen ? Math.round(window.innerHeight * 0.5) : 72, left: 36, right: 36 }
-        : { top: 96, bottom: 48, left: 48, right: resultsOpen || sheetOpen ? 440 : 48 },
-      maxZoom: 16,
-      duration: 700,
-    });
+    const fit = () => {
+      const mobile = window.innerWidth < 900;
+      const sheet = document.querySelector<HTMLElement>(".recs-sheet, .sheet");
+      const sheetHeight = sheet && getComputedStyle(sheet).display !== "none"
+        ? Math.ceil(sheet.getBoundingClientRect().height)
+        : 0;
+      if (mobile && (resultsOpen || sheetOpen) && sheetHeight === 0) return false;
+      map.fitBounds(bounds, {
+        padding: mobile
+          ? { top: 112, bottom: sheetHeight > 0 ? sheetHeight : 72, left: 36, right: 36 }
+          : { top: 96, bottom: 48, left: 48, right: resultsOpen || sheetOpen ? 440 : 48 },
+        maxZoom: 16,
+        duration: 700,
+      });
+      return true;
+    };
+    if (!fit()) {
+      const frame = window.requestAnimationFrame(() => {
+        fit();
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
   }, [fitRequest, resultsOpen, sheetOpen]);
 
   function zoomBy(delta: number) {
