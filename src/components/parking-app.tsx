@@ -620,7 +620,7 @@ export function ParkingApp() {
   }, []);
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 420px)");
+    const media = window.matchMedia("(max-width: 480px)");
     const desktop = window.matchMedia("(min-width: 900px)");
     const sync = () => setCompactSearch(media.matches);
     const syncLegend = () => setLegendOpen(desktop.matches);
