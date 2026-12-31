@@ -1764,6 +1764,14 @@ h3 {
   color: #5c534a;
 }
 
+.occupancy-historical {
+  color: var(--ink-soft);
+}
+
+.snapshot-viewer-badge.unverified {
+  color: #d9cfc3;
+}
+
 .snapshot-viewer-btn,
 .snapshot-viewer-close,
 .snapshot-viewer-zoom {
@@ -2098,9 +2106,15 @@ h3 {
 
 .verdict-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 12px;
+}
+
+@media (min-width: 900px) {
+  .verdict-row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .verdict-card {

@@ -19,6 +19,7 @@ type SnapshotViewerProps = {
   refreshing: boolean;
   error: boolean;
   curbBadge: string;
+  occupancyNote?: string | null;
   parkAtxCode: string | null;
   parkAtxLabel: string;
   showParkAtx: boolean;
@@ -60,6 +61,7 @@ export function SnapshotViewer({
   refreshing,
   error,
   curbBadge,
+  occupancyNote,
   parkAtxCode,
   parkAtxLabel,
   showParkAtx,
@@ -327,9 +329,10 @@ export function SnapshotViewer({
       <div className="snapshot-viewer-bar">
         <div className="snapshot-viewer-copy">
           <strong>{cameraName}</strong>
-          <p className={`snapshot-viewer-badge${curbBadge.startsWith("Restricted") ? " restricted" : curbBadge.startsWith("Parking rules unverified") ? " unverified" : " paid"}`}>
+          <p className={`snapshot-viewer-badge${curbBadge.startsWith("Restricted") || curbBadge.startsWith("No recent") || curbBadge.startsWith("Parking rules unverified") ? " unverified" : " paid"}`}>
             {curbBadge}
           </p>
+          {occupancyNote ? <p className="snapshot-viewer-meta">{occupancyNote}</p> : null}
           {showParkAtx ? (
             <ParkAtxCodeChip code={parkAtxCode} label={parkAtxLabel} tone="viewer" />
           ) : null}

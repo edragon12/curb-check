@@ -18,6 +18,7 @@ export type CurbZone = {
   mobilePayId: string;
   category: CurbCategory;
   coordinates: [number, number][][];
+  observedAt?: string;
 };
 
 export type CurbSpace = {

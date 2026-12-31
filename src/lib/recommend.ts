@@ -11,11 +11,12 @@ import {
 import { haversineMeters, polylineMidpoint, prettyName } from "@/lib/geo";
 import { nearbyCurbCounts } from "@/lib/odds";
 import type { CameraReportSummary } from "@/lib/reports";
-import { seattleSegmentTitle } from "@/lib/seattle-label";
-import { demandStatus, unverifiedFitBadge, type DemandLabel } from "@/lib/status";
+import { nearbyCameraNote, seattleSegmentTitle } from "@/lib/seattle-label";
+import { demandStatus, type DemandLabel } from "@/lib/status";
 import {
   arrivalDate,
   curbDirectionsTarget,
+  evaluateSeattleStay,
   evaluateStay,
   stayDurationMinutes,
   type StayChoice,
@@ -27,6 +28,8 @@ export type OccupancyEvidence = {
   blockName: string;
   ratioLabel: string;
   freshness: string;
+  observedAt: string | null;
+  timeLimit: string;
   meters: number;
 };
 
@@ -47,6 +50,8 @@ export type BlockRecommendation = {
   destBlockName: string | null;
   occupancy: OccupancyEvidence | null;
   verifiedFit: boolean;
+  cameraNote: string | null;
+  rankReason: string;
 };
 
 export type GarageBackup = {
@@ -92,6 +97,20 @@ function stayHoursLabel(choice: StayChoice, now: Date, timeZone: string): string
   return `${minutes}-minute`;
 }
 
+function rankReason(
+  item: { stay: StayVerdict; meters: number },
+  index: number,
+  pool: Array<{ meters: number }>,
+): string {
+  const closerLater = pool.slice(index + 1).some((other) => other.meters + 40 < item.meters);
+  const parts = [
+    item.stay.kind === "ok" ? "Fits published rules" : item.stay.kind === "conflict" ? "Known restriction conflict" : "Rule fit unverified",
+    `${Math.round(item.meters)} m from the parking point`,
+  ];
+  if (closerLater) parts.push("ranked ahead of a closer option because of rule fit or camera evidence");
+  return parts.join(" · ");
+}
+
 function emptyCurbReason(choice: StayChoice, now: Date, timeZone: string, conflictDetails: string[]): string {
   const stay = stayHoursLabel(choice, now, timeZone);
   const joined = conflictDetails.join(" ").toLowerCase();
@@ -116,6 +135,8 @@ function nearestOccupancy(lat: number, lng: number, zones: CurbZone[], maxMeters
         blockName: zone.blockName,
         ratioLabel: zone.restrictions,
         freshness: zone.description,
+        observedAt: zone.observedAt ?? null,
+        timeLimit: zone.timeLimit,
         meters,
       };
     }
@@ -186,7 +207,7 @@ export function recommendBlocks(options: {
     : CURB_CAMERA_IDS.map((id) => CAMERA_BY_ID[id]).filter((camera): camera is Camera => Boolean(camera));
   const scored = cameraPool
     .map((camera) => {
-      const meters = haversineMeters(options.origin.lat, options.origin.lng, camera.lat, camera.lng);
+      const cameraMeters = haversineMeters(options.origin.lat, options.origin.lng, camera.lat, camera.lng);
       const nearby = nearbyCurbCounts(camera.lat, camera.lng, options.spaces, options.zones, camera.id);
       const demand = demandStatus({
         city: { cityId, timezone, austinStayRules: !unverifiedCurb },
@@ -196,16 +217,16 @@ export function recommendBlocks(options: {
         fromLive: nearby.fromLive,
       });
       const occupancy = unverifiedCurb ? nearestOccupancy(camera.lat, camera.lng, options.zones) : null;
+      const seattleZone = occupancy
+        ? options.zones.find((item) => item.blockName === occupancy.blockName) ?? null
+        : null;
       const stay = unverifiedCurb
-        ? {
-            kind: "unknown" as const,
-            badge: unverifiedFitBadge(options.stay, now, timezone),
-            detail: occupancy
-              ? `${occupancy.ratioLabel}. Mapped segment ${occupancy.blockName}. Seattle curb views are not street-verified. Check posted signs.`
-              : "Seattle curb views are not street-verified. Check posted signs.",
-            costLabel: null,
-            zoneName: occupancy?.blockName ?? null,
-          }
+        ? evaluateSeattleStay({
+            zone: seattleZone,
+            choice: options.stay,
+            now,
+            timeZone: timezone,
+          })
         : evaluateStay({
             cameraId: camera.id,
             lat: camera.lat,
@@ -228,22 +249,21 @@ export function recommendBlocks(options: {
           : { lat: camera.lat, lng: camera.lng, blockName: camera.name }
         : curbDirectionsTarget(camera.id, camera.lat, camera.lng, options.zones, stay.zoneName);
       const visibilityBoost = unverifiedCurb ? 4 : ratingOf(camera.id) === "Usable curb view" ? 10 : 4;
-      const occupancyBoost = occupancy ? 3 : 0;
+      const meters = haversineMeters(options.origin.lat, options.origin.lng, dest.lat, dest.lng);
       const score =
         visibilityBoost +
-        occupancyBoost +
         stayScore(stay) +
         reportScore(report) +
         demandScore(demand.label) -
         meters / 40;
-      return { camera, meters, demand, stay, report, dest, occupancy, score };
+      return { camera, meters, cameraMeters, demand, stay, report, dest, occupancy, score };
     })
     .sort((a, b) => b.score - a.score || a.meters - b.meters);
 
-  const nearby = scored.filter((item) => item.meters <= NEARBY_METERS);
+  const nearby = scored.filter((item) => item.cameraMeters <= NEARBY_METERS || item.meters <= NEARBY_METERS);
   const nearbyQualifying = nearby.filter((item) => item.stay.kind !== "conflict");
   const fartherQualifying = scored.filter(
-    (item) => item.meters > NEARBY_METERS && item.stay.kind !== "conflict",
+    (item) => item.cameraMeters > NEARBY_METERS && item.meters > NEARBY_METERS && item.stay.kind !== "conflict",
   );
   const qualifying = nearbyQualifying.length ? nearbyQualifying : fartherQualifying;
   const verifiedPool = unverifiedCurb ? [] : qualifying.filter((item) => item.stay.kind === "ok");
@@ -270,6 +290,8 @@ export function recommendBlocks(options: {
     destBlockName: item.dest.blockName,
     occupancy: item.occupancy,
     verifiedFit: item.stay.kind === "ok",
+    cameraNote: nearbyCameraNote(prettyCameraName(item.camera.name), item.camera, item.dest),
+    rankReason: rankReason(item, index, pool),
   }));
 
   const arrival = arrivalDate(options.stay, now, timezone);
@@ -282,7 +304,9 @@ export function recommendBlocks(options: {
   let emptyReason: string | null = null;
   if (blocks.length === 0) {
     emptyReason = unverifiedCurb
-      ? "No nearby Seattle street cameras are mapped for this destination."
+      ? nearbyConflicts.length
+        ? emptyCurbReason(options.stay, now, timezone, nearbyConflicts)
+        : "No nearby Seattle street cameras are mapped for this destination."
       : emptyCurbReason(options.stay, now, timezone, nearbyConflicts);
   } else if (!unverifiedCurb && verifiedBlocks.length === 0) {
     emptyReason = "No verified matching blocks fit this stay. Nearby unverified candidates are listed — check posted signs.";

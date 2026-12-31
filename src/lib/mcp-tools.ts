@@ -15,6 +15,7 @@ import { listReports } from "@/lib/reports-store";
 import { reportStatusLabel, type CameraReportSummary } from "@/lib/reports";
 import { getSeattleCurbData } from "@/lib/seattle-curb-cache";
 import { defaultStayChoice, matchBlockZones, meterScheduleForCamera, type StayHours } from "@/lib/stay";
+import { occupancyFreshness } from "@/lib/occupancy-freshness";
 import { demandStatus, recommendationHeading } from "@/lib/status";
 import { nearbyCurbCounts } from "@/lib/odds";
 import { formatWalkLabel, lookupWalkRoutes } from "@/lib/walk-time";
@@ -337,7 +338,7 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
       return {
         rank: block.rank,
         rankLabel: block.rankLabel,
-        blockLabel: city.features.auditedCameras ? block.blockLabel : prettyName(block.camera.name),
+        blockLabel: block.blockLabel,
         cameraId: block.camera.id,
         cameraName: prettyName(block.camera.name),
         snapshotUrl: snapshotUrl(origin, block.camera.id),
@@ -368,7 +369,21 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
               badge: pay.badge,
             }
           : null,
-        seattleOccupancy: seattleZonePayload(seattleZone),
+        seattleOccupancy: block.occupancy
+          ? {
+              blockName: block.occupancy.blockName,
+              occupancy: block.occupancy.ratioLabel,
+              observedAt: block.occupancy.observedAt,
+              timeLimit: block.occupancy.timeLimit,
+              freshness: occupancyFreshness({
+                observedAt: block.occupancy.observedAt,
+                ratioLabel: block.occupancy.ratioLabel,
+              }),
+            }
+          : seattleZonePayload(seattleZone),
+        cameraNote: block.cameraNote,
+        parkingWaypoint: { lat: block.destLat, lng: block.destLng },
+        rankReason: block.rankReason,
         recentCheckIn: checkInSummary(report),
         history: history ? historySummary(history) : null,
       };
@@ -400,7 +415,11 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
       const rules = block.parkAtx
         ? `${block.parkAtx.badge}. ${block.parkAtx.label}. Free Park ATX codes: ${PARK_ATX_FREE_CODES.join(", ")}.`
         : block.seattleOccupancy
-          ? `${block.seattleOccupancy.occupancy}. ${block.seattleOccupancy.freshness}`
+          ? `${String(block.seattleOccupancy.occupancy ?? "")}. ${
+              block.seattleOccupancy.freshness && typeof block.seattleOccupancy.freshness === "object"
+                ? `${String((block.seattleOccupancy.freshness as { primary?: string }).primary ?? "")}. ${String((block.seattleOccupancy.freshness as { secondary?: string | null }).secondary ?? "")}`
+                : String(block.seattleOccupancy.freshness ?? "")
+            }`
           : block.stay.detail;
       const checkIn = block.recentCheckIn
         ? ` Recent check-in: ${block.recentCheckIn.label} (${block.recentCheckIn.count} in 20 min).`
@@ -510,7 +529,15 @@ async function getCameraStatus(args: Record<string, unknown>, origin: string): P
           mobilePayId: zone.mobilePayId || null,
         }))
       : [],
-    seattleOccupancy: seattleZonePayload(seattleZone),
+    seattleOccupancy: seattleZone
+      ? {
+          ...seattleZonePayload(seattleZone),
+          freshness: occupancyFreshness({
+            observedAt: seattleZone.observedAt,
+            ratioLabel: seattleZone.restrictions,
+          }),
+        }
+      : null,
     demand: {
       label: demand.label,
       detail: demand.detail,

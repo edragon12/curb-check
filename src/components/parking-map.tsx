@@ -53,6 +53,13 @@ type ParkingMapProps = {
   sheetOpen: boolean;
   layersOpen: boolean;
   recommendedRanks?: Record<string, 1 | 2 | 3>;
+  recommendedPins?: Array<{
+    rank: 1 | 2 | 3;
+    lat: number;
+    lng: number;
+    cameraId: string;
+    label: string;
+  }>;
   clusterCameras?: boolean;
   onMyLocation: () => void;
   onOpenLayers: () => void;
@@ -399,6 +406,7 @@ export function ParkingMap({
   sheetOpen,
   layersOpen,
   recommendedRanks = {},
+  recommendedPins = [],
   clusterCameras = false,
   onMyLocation,
   onOpenLayers,
@@ -711,7 +719,7 @@ export function ParkingMap({
 
     for (const camera of grouped.singles) {
       const report = reports[camera.id];
-      const rank = recommendedRanks[camera.id];
+      const rank = recommendedPins.length ? undefined : recommendedRanks[camera.id];
       const title = [
         rank ? `Recommendation ${rank}` : null,
         camera.name,
@@ -740,6 +748,24 @@ export function ParkingMap({
       markersRef.current.push(
         new Marker({ element: el, anchor: "center" })
           .setLngLat([camera.lng, camera.lat])
+          .addTo(map),
+      );
+    }
+
+    for (const pin of recommendedPins) {
+      const title = `Recommendation ${pin.rank} · ${pin.label}`;
+      const el = pinElement("usable", selectedCameraId === pin.cameraId, title, undefined, pin.rank);
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (adjustingParkedRef.current) {
+          callbacksRef.current.onParkedPinChange?.(pin.lat, pin.lng);
+          return;
+        }
+        onSelectCamera(pin.cameraId);
+      });
+      markersRef.current.push(
+        new Marker({ element: el, anchor: "center" })
+          .setLngLat([pin.lng, pin.lat])
           .addTo(map),
       );
     }
@@ -776,6 +802,7 @@ export function ParkingMap({
     onSelectCamera,
     onSelectGarage,
     recommendedRanks,
+    recommendedPins,
     clusterCameras,
     zoomTick,
   ]);

@@ -792,6 +792,7 @@ export function evaluateStay(options: {
   }
 
   const faceNote = curbFaceNote(matched.parkable, matched.restrictions, unverifiedParkable);
+  const sideNote = austinSideNote(matched.parkable, unverifiedParkable);
   const cost = meterCost(paidMinutes);
   const rateNote =
     paidMinutes > 0
@@ -805,7 +806,7 @@ export function evaluateStay(options: {
 
   if (unverifiedParkable.length) {
     return unknown(
-      `${rateNote} · Time limit unverified — check posted sign. ${zone.parkingType} on ${zone.blockName}.${faceNote}${exceptionNote}`,
+      `${rateNote} · Time limit unverified — check posted sign. ${zone.parkingType} on ${zone.blockName}.${sideNote}${faceNote}${exceptionNote}`,
       zone.blockName,
       unverifiedFitBadge(choice, now, timeZone),
     );
@@ -832,8 +833,8 @@ export function evaluateStay(options: {
   const limit = parseTimeLimitMinutes(zone.timeLimit);
   const badge =
     stayMinutes % 60 === 0
-      ? `OK for ${stayMinutes / 60}h stay`
-      : `OK for ${stayMinutes} min stay`;
+      ? `Fits published rules · ${stayMinutes / 60}h`
+      : `Fits published rules · ${stayMinutes} min`;
   const limitText =
     limit === "all-day"
       ? `${zone.spaces} spaces, all day`
@@ -850,10 +851,10 @@ export function evaluateStay(options: {
       kind: "ok",
       badge,
       detail: holiday
-        ? `City of Austin meters are not enforced on this holiday. Time limits and posted signs on ${zone.blockName} still apply.${tip}${exceptionNote}`
+        ? `City of Austin meters are not enforced on this holiday. Time limits and posted signs on ${zone.blockName} still apply.${sideNote}${tip}${exceptionNote}`
         : enforcedMinutes === 0
-          ? `Free street parking on ${zone.blockName} for this arrival window. Confirm posted signs.${tip}${exceptionNote}`
-          : `${zone.parkingType} (${limitText}) on ${zone.blockName} allows this stay.${tip}${exceptionNote}`,
+          ? `Free street parking on ${zone.blockName} for this arrival window. Confirm posted signs.${sideNote}${tip}${exceptionNote}`
+          : `${zone.parkingType} (${limitText}) on ${zone.blockName} allows this stay.${sideNote}${tip}${exceptionNote}`,
       costLabel: paidMeter || zone.parkingType.toLowerCase().includes("unrestricted") || enforcedMinutes === 0
         ? "Free street parking"
         : "No meter charge listed",
@@ -866,11 +867,25 @@ export function evaluateStay(options: {
     badge,
     detail:
       schedule.district === "south-congress"
-        ? `${zone.parkingType} (${limitText}) on ${zone.blockName}. South Congress meters run Mon–Sat 8am–midnight and Sunday 1pm–midnight, Park ATX app only.${tip}${exceptionNote}`
-        : `${zone.parkingType} (${limitText}) on ${zone.blockName}. Downtown meters run Mon–Tue 8am–6pm, Wed–Fri 8am–midnight, and Sat 11am–midnight, with Sunday free.${tip}${exceptionNote}`,
+        ? `${zone.parkingType} (${limitText}) on ${zone.blockName}. South Congress meters run Mon–Sat 8am–midnight and Sunday 1pm–midnight, Park ATX app only.${sideNote}${tip}${exceptionNote}`
+        : `${zone.parkingType} (${limitText}) on ${zone.blockName}. Downtown meters run Mon–Tue 8am–6pm, Wed–Fri 8am–midnight, and Sat 11am–midnight, with Sunday free.${sideNote}${tip}${exceptionNote}`,
     costLabel: `${formatMoney(cost)} estimated meter`,
     zoneName: zone.blockName,
   };
+}
+
+function austinSideNote(parkable: CurbZone[], unverified: CurbZone[]): string {
+  const verified = parkable.filter((zone) => {
+    const limit = parseTimeLimitMinutes(zone.timeLimit);
+    return limit === "all-day" || typeof limit === "number";
+  });
+  if (!verified.length || !unverified.length) return "";
+  const verifiedText = verified
+    .map((zone) => `${zone.blockName} ${zone.timeLimit}`)
+    .slice(0, 2)
+    .join("; ");
+  const unknownText = unverified.map((zone) => zone.blockName).slice(0, 2).join("; ");
+  return ` · Verified side: ${verifiedText}. Unknown side: ${unknownText} — check signs.`;
 }
 
 function curbFaceNote(parkable: CurbZone[], restrictions: CurbZone[], unverified: CurbZone[]): string {
@@ -906,6 +921,50 @@ function restrictionActiveDuringStay(
     }
   }
   return false;
+}
+
+export function parsePublishedTimeLimitMinutes(limit: string): number | "all-day" | null {
+  return parseTimeLimitMinutes(limit);
+}
+
+export function evaluateSeattleStay(options: {
+  zone: CurbZone | null;
+  choice: StayChoice;
+  now?: Date;
+  timeZone?: string;
+}): StayVerdict {
+  const now = options.now ?? new Date();
+  const timeZone = options.timeZone ?? "America/Los_Angeles";
+  const zone = options.zone;
+  if (!zone) {
+    return unknown(
+      "Seattle curb views are not street-verified. Check posted signs.",
+      null,
+      unverifiedFitBadge(options.choice, now, timeZone),
+    );
+  }
+  const stayMinutes = stayDurationMinutes(options.choice, now, timeZone);
+  const limit = parseTimeLimitMinutes(zone.timeLimit);
+  const association =
+    "This published SDOT limit is tied to the mapped paid block. The nearby camera view of that curb is not street-verified.";
+  if (typeof limit === "number" && stayMinutes > limit) {
+    return conflict(
+      `Published SDOT time limit on ${zone.blockName} is ${limit} min, shorter than this stay. ${association}`,
+      zone.blockName,
+      options.choice,
+      now,
+      timeZone,
+    );
+  }
+  const limitNote =
+    typeof limit === "number"
+      ? `Published SDOT time limit ${limit} min. Stay length is within that published limit, but paid hours and the camera view remain unverified.`
+      : "Published SDOT time limit is unverified — check posted signs.";
+  return unknown(
+    `${limitNote} Mapped segment ${zone.blockName}. ${association}`,
+    zone.blockName,
+    unverifiedFitBadge(options.choice, now, timeZone),
+  );
 }
 
 export function stayChoiceLabel(choice: StayChoice): string {
