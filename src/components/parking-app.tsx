@@ -1256,7 +1256,7 @@ export function ParkingApp() {
     <div
       className={`app-shell${detailOpen ? " sheet-open" : ""}${inspect ? " inspect-open" : ""}${
         garageDrawer || recsVisible ? " drawer-open" : ""
-      }${parked ? " parked-open" : ""}${parkDraft ? " park-draft-open" : ""}${hintDismissed ? "" : " hint-open"}`}
+      }${parked ? " parked-open" : ""}${parkDraft ? " park-draft-open" : ""}`}
       inert={snapshotOpen || undefined}
     >
       <ParkingMap
@@ -1348,7 +1348,7 @@ export function ParkingApp() {
         </div>
       ) : null}
 
-      {!hintDismissed ? (
+      {!hintDismissed && !destination ? (
         <div className="first-use-hint" role="note">
           <p>Find smarter street parking. Search a destination, check street cameras, and compare nearby parking options.</p>
           <p className="hint-safety">Use Curb Check before driving or when safely parked.</p>
