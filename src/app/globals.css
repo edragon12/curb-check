@@ -138,8 +138,8 @@ button {
 }
 
 .city-switch select {
-  min-height: 36px;
-  max-width: 92px;
+  min-height: 44px;
+  max-width: 118px;
   padding: 0 8px;
   border: 0;
   border-radius: 999px;
@@ -176,7 +176,7 @@ button {
   align-items: center;
   gap: 6px;
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
@@ -193,8 +193,8 @@ button {
 }
 
 .map-topbar .info-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 0;
   background: transparent;
@@ -205,7 +205,7 @@ button {
 
 .feedback-btn {
   flex: none;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 10px;
   border: 0;
   border-radius: 999px;
@@ -1008,6 +1008,151 @@ button {
   display: flex;
 }
 
+.map-status,
+.data-status,
+.first-use-hint,
+.map-legend {
+  position: absolute;
+  z-index: 480;
+  left: 10px;
+  right: 10px;
+  background: rgba(255, 250, 243, 0.96);
+  border: 1px solid rgba(228, 216, 200, 0.95);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.map-status {
+  top: calc(72px + var(--safe-top));
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.map-status.error,
+.data-status {
+  top: calc(118px + var(--safe-top));
+}
+
+.data-status {
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.first-use-hint {
+  top: calc(72px + var(--safe-top));
+  padding: 12px;
+  border-radius: 16px;
+  display: grid;
+  gap: 8px;
+}
+
+.first-use-hint p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.hint-safety {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.first-use-hint button,
+.legend-toggle {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.map-legend {
+  top: auto;
+  bottom: calc(88px + var(--safe-bottom));
+  right: auto;
+  width: min(280px, calc(100% - 84px));
+  padding: 8px;
+  border-radius: 16px;
+}
+
+.legend-toggle {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--ink);
+}
+
+.legend-body {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.legend-pin {
+  width: 16px !important;
+  height: 16px !important;
+  flex: none;
+}
+
+.legend-line {
+  width: 18px;
+  height: 4px;
+  border-radius: 99px;
+  background: #2b6cb0;
+}
+
+.legend-note {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.rec-card.unverified {
+  outline: 1px dashed var(--line);
+  outline-offset: 6px;
+}
+
+@media (max-width: 899px) {
+  .map-legend {
+    bottom: calc(18px + var(--safe-bottom));
+  }
+
+  .app-shell.drawer-open .map-legend,
+  .app-shell.sheet-open .map-legend {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .map-legend {
+    left: 18px;
+    bottom: 18px;
+  }
+
+  .first-use-hint,
+  .map-status,
+  .data-status {
+    left: 18px;
+    right: auto;
+    width: min(560px, calc(100% - 460px));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .sheet,
+  .drawer {
+    max-height: min(92dvh, 520px);
+  }
+
+  .first-use-hint {
+    display: none;
+  }
+}
+
 .legend-row {
   display: flex;
   align-items: center;
@@ -1043,6 +1188,35 @@ button {
   background: #8d867c;
   border-width: 2px;
   box-shadow: 0 1px 4px rgba(28, 23, 19, 0.22);
+}
+.pin.unverified {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #6b7280;
+  transform: rotate(45deg);
+}
+.pin.ranked {
+  width: 28px;
+  height: 28px;
+  background: var(--copper);
+  color: #fffaf3;
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  transform: none;
+  border-radius: 50%;
+}
+.pin.cluster {
+  width: 32px;
+  height: 32px;
+  background: #4b5563;
+  color: #fffaf3;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
 }
 .pin.garage {
   width: 22px;
@@ -1199,8 +1373,8 @@ h3 {
 }
 
 .close-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 12px;
   background: var(--panel-2);
@@ -2422,7 +2596,7 @@ h3 {
 
 @media (max-width: 420px) {
   .city-switch select {
-    max-width: 78px;
+    max-width: 108px;
     padding: 0 6px;
   }
 

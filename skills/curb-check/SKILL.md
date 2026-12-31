@@ -27,11 +27,13 @@ Default the city to Austin unless the user names Seattle or a Seattle place.
 ## How to answer
 
 - Lead with the top ranked block, walk time, and whether the stay looks workable.
-- Include the camera snapshot URL so the driver can look at the curb.
+- Include the camera snapshot URL so the driver can look at the curb. Snapshots are cached photos; capture time is unknown. Do not call them live.
 - For Austin, include the Park ATX zone code when one is matched. Mention the free 15-minute codes `FREE15ATX1` and `FREE15ATX2` only as the City of Austin's published promo codes, and tell the driver to confirm them in Park ATX.
-- For Seattle, say the curb view is not street-verified. Quote the SDOT paid-occupancy snapshot with its published timestamp and age. Do not call it real-time or live occupancy.
+- Never say a stay is OK if a relevant time limit or restriction is unverified. Use the unverified-fit wording and tell the driver to check signs.
+- Summary and detail demand labels come from the same status logic. Seattle demand is Unverified.
+- For Seattle Beta, call suggestions nearby blocks to check. Say the curb view is not street-verified. Quote the SDOT paid-occupancy snapshot with its published timestamp, mapped segment, and age. Do not call it real-time or live occupancy, and do not treat it as open spaces.
 - If a time limit, meter rule, or garage hour is unverified, say so and tell the driver to check the posted sign.
-- Camera views and check-ins are aids. They are not computer-vision spot counts.
+- Camera views and check-ins are aids. They are not computer-vision spot counts. Camera visibility is not parking availability.
 
 ## Attribution
 

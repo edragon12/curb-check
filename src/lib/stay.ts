@@ -1,5 +1,5 @@
 import { categorizeCurb, type CurbZone } from "@/lib/curb";
-import { chicagoClock } from "@/lib/chicago-time";
+import { zonedClock } from "@/lib/chicago-time";
 import { haversineMeters, polylineMidpoint } from "@/lib/geo";
 import { auditOf } from "@/data/audit";
 import { visibleCompassSide, type CompassSide } from "@/lib/curb-side";
@@ -60,23 +60,29 @@ type DayWindow = {
   ranges: Array<{ start: number; end: number }>;
 };
 
-function durationLabel(choice: StayChoice, now = new Date()): string {
-  const minutes = stayDurationMinutes(choice, now);
+const DEFAULT_TIME_ZONE = "America/Chicago";
+
+function cityClock(date: Date, timeZone = DEFAULT_TIME_ZONE) {
+  return zonedClock(timeZone, date);
+}
+
+function durationLabel(choice: StayChoice, now = new Date(), timeZone = DEFAULT_TIME_ZONE): string {
+  const minutes = stayDurationMinutes(choice, now, timeZone);
   if (minutes % 60 === 0) return `${minutes / 60}h`;
   return `${minutes} min`;
 }
 
-export function stayDurationMinutes(choice: StayChoice, now = new Date()): number {
+export function stayDurationMinutes(choice: StayChoice, now = new Date(), timeZone = DEFAULT_TIME_ZONE): number {
   if (choice.departureTime) {
-    const start = arrivalDate(choice, now);
-    const startClock = chicagoClock(start);
+    const start = arrivalDate(choice, now, timeZone);
+    const startClock = cityClock(start, timeZone);
     const [hourText, minuteText] = choice.departureTime.split(":");
     const hour = Number(hourText);
     const minute = Number(minuteText);
     if (Number.isFinite(hour) && Number.isFinite(minute)) {
-      let end = chicagoLocalDate(startClock.isoDate, hour, minute);
+      let end = zonedLocalDate(startClock.isoDate, hour, minute, timeZone);
       if (end.getTime() <= start.getTime()) {
-        end = chicagoLocalDate(addIsoDays(startClock.isoDate, 1), hour, minute);
+        end = zonedLocalDate(addIsoDays(startClock.isoDate, 1), hour, minute, timeZone);
       }
       return Math.max(15, Math.round((end.getTime() - start.getTime()) / 60000));
     }
@@ -222,8 +228,9 @@ function nthWeekday(year: number, monthIndex: number, weekday: number, n: number
   return 1 + offset + (n - 1) * 7;
 }
 
-function isCityMeterHoliday(date: Date): boolean {
-  const clock = chicagoClock(date);
+function isCityMeterHoliday(date: Date, timeZone = DEFAULT_TIME_ZONE): boolean {
+  if (timeZone !== "America/Chicago") return false;
+  const clock = cityClock(date, timeZone);
   const [year, month, day] = clock.isoDate.split("-").map(Number);
   if (!year || !month || !day) return false;
   if ((month === 1 && day === 1) || (month === 7 && day === 4) || (month === 12 && day === 25)) return true;
@@ -348,10 +355,10 @@ function addIsoDays(isoDate: string, days: number): string {
   return shifted.toISOString().slice(0, 10);
 }
 
-function chicagoLocalDate(isoDate: string, hour: number, minute: number): Date {
+function zonedLocalDate(isoDate: string, hour: number, minute: number, timeZone = DEFAULT_TIME_ZONE): Date {
   let guess = Date.parse(`${isoDate}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00Z`);
   for (let i = 0; i < 4; i += 1) {
-    const clock = chicagoClock(new Date(guess));
+    const clock = cityClock(new Date(guess), timeZone);
     const dayDelta =
       clock.isoDate === isoDate ? 0 : clock.isoDate < isoDate ? 1 : -1;
     const minuteDelta = hour * 60 + minute - (clock.hour * 60 + clock.minute) + dayDelta * 24 * 60;
@@ -368,18 +375,18 @@ function arrivalDayOffset(choice: StayChoice, weekdayIndex: number): number {
   return (target - weekdayIndex + 7) % 7;
 }
 
-export function arrivalDate(choice: StayChoice, now = new Date()): Date {
+export function arrivalDate(choice: StayChoice, now = new Date(), timeZone = DEFAULT_TIME_ZONE): Date {
   if (choice.arrivalMode === "now") return now;
-  const clock = chicagoClock(now);
+  const clock = cityClock(now, timeZone);
   const [hourText, minuteText] = choice.arrivalTime.split(":");
   const hour = Number(hourText);
   const minute = Number(minuteText);
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return now;
   const isoDate = addIsoDays(clock.isoDate, arrivalDayOffset(choice, clock.weekdayIndex));
-  return chicagoLocalDate(isoDate, hour, minute);
+  return zonedLocalDate(isoDate, hour, minute, timeZone);
 }
 
-function unknown(detail: string, zoneName: string | null = null, badge = "Unknown — check signs"): StayVerdict {
+function unknown(detail: string, zoneName: string | null = null, badge = "Fit unverified — check signs"): StayVerdict {
   return {
     kind: "unknown",
     badge,
@@ -389,14 +396,24 @@ function unknown(detail: string, zoneName: string | null = null, badge = "Unknow
   };
 }
 
-function conflict(detail: string, zoneName: string | null, choice: StayChoice, now = new Date()): StayVerdict {
+function conflict(
+  detail: string,
+  zoneName: string | null,
+  choice: StayChoice,
+  now = new Date(),
+  timeZone = DEFAULT_TIME_ZONE,
+): StayVerdict {
   return {
     kind: "conflict",
     badge: "Time limit / restriction conflict",
-    detail: `${detail} Checked for a ${durationLabel(choice, now)} stay.`,
+    detail: `${detail} Checked for a ${durationLabel(choice, now, timeZone)} stay.`,
     costLabel: null,
     zoneName,
   };
+}
+
+function unverifiedFitBadge(choice: StayChoice, now: Date, timeZone: string): string {
+  return `${durationLabel(choice, now, timeZone)} fit unverified — check signs`;
 }
 
 function spaceCount(zone: CurbZone): number | null {
@@ -640,15 +657,17 @@ export function hasBlockingRestriction(options: {
   zones: CurbZone[];
   choice: StayChoice;
   now?: Date;
+  timeZone?: string;
 }): boolean {
   const now = options.now ?? new Date();
+  const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
   const matched = matchBlockZones(options.cameraId, options.lat, options.lng, options.zones);
   if (matched.ambiguous || !matched.zones.length) return false;
-  const start = arrivalDate(options.choice, now);
-  const stayMinutes = stayDurationMinutes(options.choice, now);
+  const start = arrivalDate(options.choice, now, timeZone);
+  const stayMinutes = stayDurationMinutes(options.choice, now, timeZone);
   return Boolean(
     matched.restrictions.find((zone) => {
-      if (!restrictionActiveDuringStay(zone, start, stayMinutes)) return false;
+      if (!restrictionActiveDuringStay(zone, start, stayMinutes, timeZone)) return false;
       const type = zone.parkingType.toLowerCase();
       const hardStop = type.includes("valet") || type.includes("bus stop") || type.includes("no parking");
       return hardStop || !matched.parkable.length;
@@ -663,18 +682,24 @@ export function evaluateStay(options: {
   zones: CurbZone[];
   choice: StayChoice;
   now?: Date;
+  timeZone?: string;
 }): StayVerdict {
   const choice = options.choice;
   const now = options.now ?? new Date();
+  const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
   const matched = matchBlockZones(options.cameraId, options.lat, options.lng, options.zones);
   if (matched.ambiguous || !matched.zones.length) {
-    return unknown(matched.reason || "Curb rules for this block could not be resolved cleanly.");
+    return unknown(
+      matched.reason || "Curb rules for this block could not be resolved cleanly.",
+      null,
+      unverifiedFitBadge(choice, now, timeZone),
+    );
   }
 
-  const start = arrivalDate(choice, now);
-  const stayMinutes = stayDurationMinutes(choice, now);
+  const start = arrivalDate(choice, now, timeZone);
+  const stayMinutes = stayDurationMinutes(choice, now, timeZone);
   const blockingRestriction = matched.restrictions.find((zone) => {
-    if (!restrictionActiveDuringStay(zone, start, stayMinutes)) return false;
+    if (!restrictionActiveDuringStay(zone, start, stayMinutes, timeZone)) return false;
     const type = zone.parkingType.toLowerCase();
     const hardStop = type.includes("valet") || type.includes("bus stop") || type.includes("no parking");
     return hardStop || !matched.parkable.length;
@@ -688,6 +713,7 @@ export function evaluateStay(options: {
       blockingRestriction.blockName,
       choice,
       now,
+      timeZone,
     );
   }
 
@@ -702,10 +728,18 @@ export function evaluateStay(options: {
   });
   const zone = fitting[0] ?? verifiedParkable[0] ?? matched.parkable[0] ?? matched.zones[0];
   if (zone.parkingType.toLowerCase().includes("residential")) {
-    return unknown(`${zone.blockName} is mapped as residential permit parking.`, zone.blockName);
+    return unknown(
+      `${zone.blockName} is mapped as residential permit parking.`,
+      zone.blockName,
+      unverifiedFitBadge(choice, now, timeZone),
+    );
   }
   if (!isParkableMeter(zone)) {
-    return unknown(`Mapped curb type “${zone.parkingType}” is not a clear visitor parking rule.`, zone.blockName);
+    return unknown(
+      `Mapped curb type “${zone.parkingType}” is not a clear visitor parking rule.`,
+      zone.blockName,
+      unverifiedFitBadge(choice, now, timeZone),
+    );
   }
 
   const schedule = meterScheduleForCamera(options.cameraId);
@@ -713,7 +747,11 @@ export function evaluateStay(options: {
   const zoneWindows = parseZoneHours(zone.hours);
   const windows = zoneWindows ?? (isPaidMeter(zone) ? scheduleWindows : null);
   if (!windows || !scheduleWindows) {
-    return unknown(`Hours for ${zone.blockName} are missing or could not be read cleanly.`, zone.blockName);
+    return unknown(
+      `Hours for ${zone.blockName} are missing or could not be read cleanly.`,
+      zone.blockName,
+      unverifiedFitBadge(choice, now, timeZone),
+    );
   }
 
   const sampleStep = 15;
@@ -722,21 +760,23 @@ export function evaluateStay(options: {
   let holiday = false;
   for (let offset = 0; offset < stayMinutes; offset += sampleStep) {
     const sample = new Date(start.getTime() + offset * 60 * 1000);
-    const clock = chicagoClock(sample);
+    const clock = cityClock(sample, timeZone);
     if (!weekdayResolvable(windows, clock.weekdayIndex)) {
       return unknown(
         `Hours for ${zone.blockName} do not clearly cover ${clock.weekday}, so the stay cannot be confirmed.`,
         zone.blockName,
+        unverifiedFitBadge(choice, now, timeZone),
       );
     }
     if (isPaidMeter(zone) && !weekdayResolvable(scheduleWindows, clock.weekdayIndex)) {
       return unknown(
         `${schedule.label} meter hours do not clearly cover ${clock.weekday}, so the stay cannot be confirmed.`,
         zone.blockName,
+        unverifiedFitBadge(choice, now, timeZone),
       );
     }
     const minutes = clock.hour * 60 + clock.minute;
-    const meterHoliday = isPaidMeter(zone) && isCityMeterHoliday(sample);
+    const meterHoliday = isPaidMeter(zone) && isCityMeterHoliday(sample, timeZone);
     if (meterHoliday) holiday = true;
     if (!meterHoliday && inWindows(windows, clock.weekdayIndex, minutes)) {
       enforcedMinutes += sampleStep;
@@ -755,10 +795,21 @@ export function evaluateStay(options: {
   const cost = meterCost(paidMinutes);
   const rateNote =
     paidMinutes > 0
-      ? `Metered (${formatMoney(cost)} est. for ${durationLabel(choice, now)})`
+      ? `Metered (${formatMoney(cost)} est. for ${durationLabel(choice, now, timeZone)})`
       : enforcedMinutes === 0 || holiday
         ? "Metered (free for this arrival window)"
         : "Metered";
+
+  const exceptionNote =
+    " Temporary closures, event restrictions, and unlisted holiday exceptions are unknown — check posted signs.";
+
+  if (unverifiedParkable.length) {
+    return unknown(
+      `${rateNote} · Time limit unverified — check posted sign. ${zone.parkingType} on ${zone.blockName}.${faceNote}${exceptionNote}`,
+      zone.blockName,
+      unverifiedFitBadge(choice, now, timeZone),
+    );
+  }
 
   if (!fitting.length) {
     if (verifiedParkable.length) {
@@ -768,12 +819,13 @@ export function evaluateStay(options: {
         limitZone.blockName,
         choice,
         now,
+        timeZone,
       );
     }
     return unknown(
       `${rateNote} · Time limit unverified — check posted sign. ${zone.parkingType} on ${zone.blockName}.${faceNote}`,
       zone.blockName,
-      "Unknown — time limit unverified",
+      unverifiedFitBadge(choice, now, timeZone),
     );
   }
 
@@ -798,10 +850,10 @@ export function evaluateStay(options: {
       kind: "ok",
       badge,
       detail: holiday
-        ? `City of Austin meters are not enforced on this holiday. Time limits and posted signs on ${zone.blockName} still apply.${tip}`
+        ? `City of Austin meters are not enforced on this holiday. Time limits and posted signs on ${zone.blockName} still apply.${tip}${exceptionNote}`
         : enforcedMinutes === 0
-          ? `Free street parking on ${zone.blockName} for this arrival window. Confirm posted signs.${tip}`
-          : `${zone.parkingType} (${limitText}) on ${zone.blockName} allows this stay.${tip}`,
+          ? `Free street parking on ${zone.blockName} for this arrival window. Confirm posted signs.${tip}${exceptionNote}`
+          : `${zone.parkingType} (${limitText}) on ${zone.blockName} allows this stay.${tip}${exceptionNote}`,
       costLabel: paidMeter || zone.parkingType.toLowerCase().includes("unrestricted") || enforcedMinutes === 0
         ? "Free street parking"
         : "No meter charge listed",
@@ -814,8 +866,8 @@ export function evaluateStay(options: {
     badge,
     detail:
       schedule.district === "south-congress"
-        ? `${zone.parkingType} (${limitText}) on ${zone.blockName}. South Congress meters run Mon–Sat 8am–midnight and Sunday 1pm–midnight, Park ATX app only.${tip}`
-        : `${zone.parkingType} (${limitText}) on ${zone.blockName}. Downtown meters run Mon–Tue 8am–6pm, Wed–Fri 8am–midnight, and Sat 11am–midnight, with Sunday free.${tip}`,
+        ? `${zone.parkingType} (${limitText}) on ${zone.blockName}. South Congress meters run Mon–Sat 8am–midnight and Sunday 1pm–midnight, Park ATX app only.${tip}${exceptionNote}`
+        : `${zone.parkingType} (${limitText}) on ${zone.blockName}. Downtown meters run Mon–Tue 8am–6pm, Wed–Fri 8am–midnight, and Sat 11am–midnight, with Sunday free.${tip}${exceptionNote}`,
     costLabel: `${formatMoney(cost)} estimated meter`,
     zoneName: zone.blockName,
   };
@@ -836,12 +888,17 @@ function curbFaceNote(parkable: CurbZone[], restrictions: CurbZone[], unverified
   return unique.length ? ` · ${unique.slice(0, 4).join("; ")}` : "";
 }
 
-function restrictionActiveDuringStay(zone: CurbZone, start: Date, stayMinutes: number): boolean {
+function restrictionActiveDuringStay(
+  zone: CurbZone,
+  start: Date,
+  stayMinutes: number,
+  timeZone = DEFAULT_TIME_ZONE,
+): boolean {
   const windows = parseZoneHours(zone.hours);
   if (!windows) return true;
   for (let offset = 0; offset < stayMinutes; offset += 15) {
     const sample = new Date(start.getTime() + offset * 60 * 1000);
-    const clock = chicagoClock(sample);
+    const clock = cityClock(sample, timeZone);
     if (!weekdayResolvable(windows, clock.weekdayIndex)) return true;
     if (inWindows(windows, clock.weekdayIndex, clock.hour * 60 + clock.minute)) {
       const limit = parseTimeLimitMinutes(zone.timeLimit);
@@ -877,7 +934,7 @@ export function defaultStayChoice(): StayChoice {
   };
 }
 
-export function minutesUntilLimit(choice: StayChoice, parkedAt: number, now: number): number {
-  const limitMs = stayDurationMinutes(choice, new Date(parkedAt)) * 60 * 1000;
+export function minutesUntilLimit(choice: StayChoice, parkedAt: number, now: number, timeZone = DEFAULT_TIME_ZONE): number {
+  const limitMs = stayDurationMinutes(choice, new Date(parkedAt), timeZone) * 60 * 1000;
   return Math.max(0, Math.round((parkedAt + limitMs - now) / 60000));
 }

@@ -1,4 +1,4 @@
-import { chicagoClock } from "@/lib/chicago-time";
+import { zonedClock } from "@/lib/chicago-time";
 import type { VisitorGarage } from "@/data/visitor-garages";
 
 export type GarageVisitFit = {
@@ -27,16 +27,21 @@ export function garageStayLabel(fit: GarageVisitFit): string | null {
   return fit.flag;
 }
 
-function minutesOf(date: Date): number {
-  const clock = chicagoClock(date);
+function minutesOf(date: Date, timeZone: string): number {
+  const clock = zonedClock(timeZone, date);
   return clock.hour * 60 + clock.minute;
 }
 
-function sameChicagoDay(a: Date, b: Date): boolean {
-  return chicagoClock(a).isoDate === chicagoClock(b).isoDate;
+function sameLocalDay(a: Date, b: Date, timeZone: string): boolean {
+  return zonedClock(timeZone, a).isoDate === zonedClock(timeZone, b).isoDate;
 }
 
-export function garageVisitFit(garage: VisitorGarage, arrival: Date, departure: Date): GarageVisitFit {
+export function garageVisitFit(
+  garage: VisitorGarage,
+  arrival: Date,
+  departure: Date,
+  timeZone = "America/Chicago",
+): GarageVisitFit {
   const hoursVerified = garageHoursVerified(garage);
 
   if (garage.id === "seaholm" || garage.id === "acc-5th") {
@@ -44,8 +49,8 @@ export function garageVisitFit(garage: VisitorGarage, arrival: Date, departure: 
   }
 
   if (garage.id === "capitol") {
-    const arrivalClock = chicagoClock(arrival);
-    const departureClock = chicagoClock(departure);
+    const arrivalClock = zonedClock(timeZone, arrival);
+    const departureClock = zonedClock(timeZone, departure);
     const weekend = arrivalClock.weekdayIndex === 0 || arrivalClock.weekdayIndex === 6
       || departureClock.weekdayIndex === 0 || departureClock.weekdayIndex === 6;
     if (weekend) {
@@ -56,7 +61,7 @@ export function garageVisitFit(garage: VisitorGarage, arrival: Date, departure: 
         flag: "Weekend hours unverified — check before driving",
       };
     }
-    if (!sameChicagoDay(arrival, departure)) {
+    if (!sameLocalDay(arrival, departure, timeZone)) {
       return {
         coversVisit: false,
         preferAsBackup: false,
@@ -66,7 +71,7 @@ export function garageVisitFit(garage: VisitorGarage, arrival: Date, departure: 
     }
     const open = 7 * 60;
     const close = 18 * 60 + 30;
-    if (minutesOf(arrival) < open) {
+    if (minutesOf(arrival, timeZone) < open) {
       return {
         coversVisit: false,
         preferAsBackup: false,
@@ -74,7 +79,7 @@ export function garageVisitFit(garage: VisitorGarage, arrival: Date, departure: 
         flag: "Opens 7:00 AM — doesn't cover your arrival",
       };
     }
-    if (minutesOf(departure) > close || minutesOf(arrival) >= close) {
+    if (minutesOf(departure, timeZone) > close || minutesOf(arrival, timeZone) >= close) {
       return {
         coversVisit: false,
         preferAsBackup: false,

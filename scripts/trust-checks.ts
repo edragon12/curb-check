@@ -19,9 +19,13 @@ import {
   curbDirectionsTarget,
   evaluateStay,
   matchBlockZones,
+  arrivalDate,
+  stayDurationMinutes,
   type StayChoice,
   type StayHours,
 } from "../src/lib/stay";
+import { demandStatus, recommendationHeading, unverifiedFitBadge } from "../src/lib/status";
+import { snapshotAgeLabel } from "../src/lib/snapshot-age";
 import { feedbackSummary } from "../src/lib/history";
 import { curbPayInfo, matchedMobilePayId } from "../src/lib/curb-pay";
 import {
@@ -140,7 +144,7 @@ check("missing time limits return Unknown, never OK", () => {
   for (const cameraId of ["1389", "435"]) {
     const result = verdict(cameraId, stay({ durationHours: 2 }));
     assert.equal(result.kind, "unknown", `${cameraId} kind ${result.kind} ${result.badge} ${result.detail}`);
-    assert.equal(result.badge, "Unknown — time limit unverified");
+    assert.equal(result.badge, "2h fit unverified — check signs");
     assert.match(result.detail, /Time limit unverified/);
     assert.doesNotMatch(result.badge, /^OK/);
   }
@@ -172,15 +176,94 @@ check("#6 matches W 3RD ST 300 only, not LAVACA ST 301 EC", () => {
   assert.ok(names.includes("W 3RD ST 300 SC"));
   assert.ok(!names.includes("LAVACA ST 301 EC"));
   const twoHour = verdict("6", stay({ durationHours: 2 }));
-  assert.equal(twoHour.kind, "ok", twoHour.detail);
-  assert.match(twoHour.detail, /W 3RD ST 300 NC/);
-  assert.match(twoHour.detail, /3 hr|3h/);
-  assert.match(twoHour.detail, /Commercial Service|30 min/);
+  assert.equal(twoHour.kind, "unknown", twoHour.detail);
+  assert.equal(twoHour.badge, "2h fit unverified — check signs");
   assert.match(twoHour.detail, /W 3RD ST 300 SC/);
   assert.match(twoHour.detail, /unverified|Not listed/i);
+  assert.doesNotMatch(twoHour.badge, /^OK/);
   const fourHour = verdict("6", stay({ durationHours: 4 }));
-  assert.equal(fourHour.kind, "conflict", fourHour.detail);
-  assert.match(fourHour.detail, /3 hr/);
+  assert.equal(fourHour.kind, "unknown", fourHour.detail);
+  assert.equal(fourHour.badge, "4h fit unverified — check signs");
+  assert.doesNotMatch(fourHour.badge, /^OK/);
+});
+
+check("7th and Colorado does not claim OK while a matched curb time limit is unverified", () => {
+  const result = verdict("564", stay({ durationHours: 2 }));
+  assert.equal(result.kind, "unknown", result.detail);
+  assert.equal(result.badge, "2h fit unverified — check signs");
+  assert.match(result.detail, /W 7TH ST 200 SC/);
+  assert.match(result.detail, /time limit unverified/i);
+  assert.doesNotMatch(result.badge, /^OK/);
+});
+
+check("summary and detail share one demand status function", () => {
+  const austin = demandStatus({
+    city: { cityId: "austin", timezone: "America/Chicago", austinStayRules: true },
+    now: NOW,
+    meteredSpaces: 8,
+    restrictedSpaces: 1,
+    fromLive: true,
+  });
+  assert.ok(["Low", "Moderate", "High"].includes(austin.label));
+  assert.equal(austin.confidence, "estimate");
+  const seattle = demandStatus({
+    city: { cityId: "seattle", timezone: "America/Los_Angeles", austinStayRules: false },
+    now: NOW,
+    meteredSpaces: 9,
+    restrictedSpaces: 0,
+    fromLive: true,
+  });
+  assert.equal(seattle.label, "Unverified");
+  assert.equal(seattle.confidence, "unverified");
+  assert.match(seattle.detail, /not a live curb count|not estimated/i);
+  assert.doesNotMatch(seattle.label, /Moderate|Low|High/);
+});
+
+check("recommendation headings distinguish verified fits from Seattle Beta candidates", () => {
+  assert.equal(
+    recommendationHeading({ seattleBeta: false, verifiedCount: 2, candidateCount: 2 }).title,
+    "Blocks that fit this stay",
+  );
+  assert.equal(
+    recommendationHeading({ seattleBeta: false, verifiedCount: 0, candidateCount: 3 }).title,
+    "No verified blocks fit this stay",
+  );
+  assert.equal(
+    recommendationHeading({ seattleBeta: true, verifiedCount: 0, candidateCount: 3 }).title,
+    "Nearby blocks to check",
+  );
+  assert.equal(unverifiedFitBadge(stay({ durationHours: 2 }), NOW), "2h fit unverified — check signs");
+});
+
+check("overnight departure uses city-local time and rolls to the next day", () => {
+  const overnight = stay({
+    arrivalMode: "picked",
+    arrivalDay: "wed",
+    arrivalTime: "22:00",
+    durationHours: 2,
+    departureTime: "01:00",
+  });
+  assert.equal(stayDurationMinutes(overnight, NOW, "America/Chicago"), 180);
+  const seattleNow = new Date("2027-01-06T18:00:00-08:00");
+  const seattleArrival = arrivalDate(
+    stay({ arrivalMode: "picked", arrivalDay: "wed", arrivalTime: "14:00" }),
+    seattleNow,
+    "America/Los_Angeles",
+  );
+  const seattleClock = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(seattleArrival);
+  assert.equal(seattleClock, "14");
+});
+
+check("snapshot labels never call a cached photo live", () => {
+  const label = snapshotAgeLabel("2027-01-06T18:00:00.000Z", Date.parse("2027-01-06T18:02:00.000Z"));
+  assert.match(label, /Retrieved/);
+  assert.match(label, /Capture time unknown/);
+  assert.match(label, /cached photo, not a live view/);
+  assert.doesNotMatch(label, /\blive snapshot\b/i);
 });
 
 check("exact 4 hrs exceeds a 3 hr limit", () => {

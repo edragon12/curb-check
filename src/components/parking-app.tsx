@@ -77,8 +77,12 @@ import {
   type MapsProvider,
 } from "@/lib/maps-pref";
 import { nearestZoneForSpace } from "@/lib/nearest-zone";
-import { expectedDemand } from "@/lib/demand";
 import { nearbyCurbCounts } from "@/lib/odds";
+import {
+  cameraVisibilityNote,
+  demandStatus,
+  recommendationHeading,
+} from "@/lib/status";
 import { blockDescription, curbReportLabel, curbSideCode } from "@/lib/curb-side";
 import { recommendBlocks } from "@/lib/recommend";
 import { formatWalkLabel, MAX_WALK_ORIGINS } from "@/lib/walk-time";
@@ -200,10 +204,10 @@ function parkedStayChoice(parked: ParkedSpot, stay: StayChoice): StayChoice {
   return { ...stay, durationHours: hours, departureTime: parked.departureTime };
 }
 
-function plannedGarageFit(garage: VisitorGarage, stay: StayChoice, now: Date) {
-  const arrival = arrivalDate(stay, now);
-  const departure = new Date(arrival.getTime() + stayDurationMinutes(stay, now) * 60000);
-  return garageVisitFit(garage, arrival, departure);
+function plannedGarageFit(garage: VisitorGarage, stay: StayChoice, now: Date, timeZone = "America/Chicago") {
+  const arrival = arrivalDate(stay, now, timeZone);
+  const departure = new Date(arrival.getTime() + stayDurationMinutes(stay, now, timeZone) * 60000);
+  return garageVisitFit(garage, arrival, departure, timeZone);
 }
 
 export function ParkingApp() {
@@ -293,6 +297,9 @@ export function ParkingApp() {
     null,
   );
   const [feedbackFor, setFeedbackFor] = useState<ParkedSpot | null>(null);
+  const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [hintDismissed, setHintDismissed] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(true);
 
   const visibleCameras = useMemo(() => {
     if (cityId === "seattle") return cityCameras;
@@ -424,11 +431,18 @@ export function ParkingApp() {
       cameras: city.features.auditedCameras ? undefined : cityCameras,
       garages: visitorGarages,
       unverifiedCurb: !city.features.austinStayRules,
+      cityId,
+      timezone: city.timezone,
     });
-  }, [anchor, curb, reports, reportSides, stay, nowTick, city, cityCameras, visitorGarages]);
+  }, [anchor, curb, reports, reportSides, stay, nowTick, city, cityCameras, visitorGarages, cityId]);
 
   const cameraDemand = selectedCamera
-    ? expectedDemand({
+    ? demandStatus({
+        city: {
+          cityId,
+          timezone: city.timezone,
+          austinStayRules: city.features.austinStayRules,
+        },
         now: new Date(nowTick),
         ...nearbyCurbCounts(
           selectedCamera.lat,
@@ -437,6 +451,20 @@ export function ParkingApp() {
           curb?.zones ?? [],
           selectedCamera.id,
         ),
+      })
+    : null;
+
+  const recommendedRanks = useMemo(() => {
+    const ranks: Record<string, 1 | 2 | 3> = {};
+    for (const block of recommendations?.blocks ?? []) ranks[block.camera.id] = block.rank;
+    return ranks;
+  }, [recommendations]);
+
+  const recsHeading = recommendations
+    ? recommendationHeading({
+        seattleBeta: city.beta,
+        verifiedCount: recommendations.verifiedBlocks.length,
+        candidateCount: recommendations.blocks.length,
       })
     : null;
 
@@ -453,7 +481,7 @@ export function ParkingApp() {
         bestMeters = meters;
       }
     }
-    return bestMeters <= 180 ? best : null;
+    return bestMeters <= 120 ? best : null;
   }, [selectedCamera, city.features.austinStayRules, curb]);
 
   const cameraStay = selectedCamera
@@ -465,12 +493,13 @@ export function ParkingApp() {
           zones: curb?.zones ?? [],
           choice: stay,
           now: new Date(nowTick),
+          timeZone: city.timezone,
         })
       : {
           kind: "unknown" as const,
-          badge: "Unverified",
+          badge: `${stay.durationHours}h fit unverified — check signs`,
           detail: nearestSeattleZone
-            ? `${nearestSeattleZone.restrictions}. ${nearestSeattleZone.description}`
+            ? `${nearestSeattleZone.restrictions}. Mapped segment ${nearestSeattleZone.blockName}. ${nearestSeattleZone.description}`
             : "Seattle curb views are not street-verified. Check posted signs.",
           costLabel: nearestSeattleZone ? `Time limit ${nearestSeattleZone.timeLimit}` : null,
           zoneName: nearestSeattleZone?.blockName ?? null,
@@ -480,6 +509,10 @@ export function ParkingApp() {
   const cameraDest = useMemo(() => {
     if (!selectedCamera) return null;
     if (!city.features.austinStayRules) {
+      if (nearestSeattleZone) {
+        const mid = polylineMidpoint(nearestSeattleZone.coordinates);
+        if (mid) return { lat: mid.lat, lng: mid.lng, blockName: nearestSeattleZone.blockName };
+      }
       return { lat: selectedCamera.lat, lng: selectedCamera.lng, blockName: selectedCamera.name };
     }
     return curbDirectionsTarget(
@@ -489,7 +522,7 @@ export function ParkingApp() {
       curb?.zones ?? [],
       cameraStay?.zoneName,
     );
-  }, [selectedCamera, city.features.austinStayRules, curb, cameraStay?.zoneName]);
+  }, [selectedCamera, city.features.austinStayRules, curb, cameraStay?.zoneName, nearestSeattleZone]);
 
   const walkOriginsKey = useMemo(() => {
     if (!destination) return "";
@@ -523,6 +556,7 @@ export function ParkingApp() {
           choice: stay,
           now: new Date(nowTick),
           stay: cameraStay ?? undefined,
+          timeZone: city.timezone,
         })
       : {
           badge: nearestSeattleZone?.restrictions ?? "Parking rules unverified",
@@ -567,6 +601,11 @@ export function ParkingApp() {
 
   useEffect(() => {
     setParked(readParkedSpot());
+    try {
+      setHintDismissed(window.localStorage.getItem("curb-check.first-use-hint") === "1");
+    } catch {
+      setHintDismissed(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -1036,6 +1075,11 @@ export function ParkingApp() {
     setFeedbackFor(null);
     writeParkedSpot(null);
     setLocationNotice(null);
+    setUserLocation(null);
+    setWalkByOrigin({});
+    setCurb(null);
+    setCurbError(null);
+    setMapStatus("loading");
     setMapCenter({ lat: nextCity.center.lat, lng: nextCity.center.lng });
     setFlyTo({ lat: nextCity.center.lat, lng: nextCity.center.lng, zoom: nextCity.zoom, mode: "exact" });
     const nextSearch = cityUrl(nextCityId, window.location.search);
@@ -1082,6 +1126,10 @@ export function ParkingApp() {
   function closeSelection() {
     setSelectedCameraId(null);
     setSelectedGarageId(null);
+    window.setTimeout(() => {
+      const search = document.querySelector<HTMLInputElement>('input[aria-label="Where are you headed? Restaurant, address, camera..."]');
+      search?.focus();
+    }, 0);
   }
 
   function returnToBlocks() {
@@ -1158,7 +1206,7 @@ export function ParkingApp() {
       },
       () => {
         setLocating(false);
-        setLocationNotice("Location permission is off. You can still search a destination.");
+        setLocationNotice("Location permission is off. Search a destination to find nearby parking.");
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 },
     );
@@ -1212,6 +1260,9 @@ export function ParkingApp() {
         locating={locating}
         sheetOpen={detailOpen}
         layersOpen={layersOpen}
+        recommendedRanks={recommendedRanks}
+        clusterCameras={cityId === "seattle"}
+        onMapStatus={setMapStatus}
         onMyLocation={locateMe}
         onOpenLayers={() => {
           setLayersOpen((value) => !value);
@@ -1265,6 +1316,69 @@ export function ParkingApp() {
         }}
         onCenterChange={setMapCenter}
       />
+
+      {mapStatus !== "ready" ? (
+        <div className={`map-status${mapStatus === "error" ? " error" : ""}`} role="status">
+          {mapStatus === "error"
+            ? "Basemap tiles failed to load. Search and the results list still work."
+            : "Loading map tiles…"}
+        </div>
+      ) : null}
+
+      {!hintDismissed ? (
+        <div className="first-use-hint" role="note">
+          <p>Find smarter street parking. Search a destination, check street cameras, and compare nearby parking options.</p>
+          <p className="hint-safety">Use Curb Check before driving or when safely parked.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setHintDismissed(true);
+              try {
+                window.localStorage.setItem("curb-check.first-use-hint", "1");
+              } catch {
+                // Storage is optional.
+              }
+            }}
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+
+      <aside className={`map-legend${legendOpen ? " open" : ""}`} aria-label="Map legend">
+        <button
+          className="legend-toggle"
+          type="button"
+          aria-expanded={legendOpen}
+          onClick={() => setLegendOpen((value) => !value)}
+        >
+          {legendOpen ? "Hide legend" : "Map legend"}
+        </button>
+        {legendOpen ? (
+          <div className="legend-body">
+            {city.features.auditedCameras ? (
+              <>
+                <div className="legend-row"><span className="pin usable legend-pin" aria-hidden="true" /> Usable curb view</div>
+                <div className="legend-row"><span className="pin partial legend-pin" aria-hidden="true" /> Partial curb view</div>
+                <div className="legend-row"><span className="pin other legend-pin" aria-hidden="true" /> Other camera</div>
+              </>
+            ) : (
+              <div className="legend-row"><span className="pin unverified legend-pin" aria-hidden="true" /> SDOT camera · not street-verified</div>
+            )}
+            <div className="legend-row"><span className="pin ranked legend-pin" aria-hidden="true">1</span> Ranked recommendation</div>
+            <div className="legend-row"><span className="pin dest legend-pin" aria-hidden="true" /> Destination</div>
+            <div className="legend-row"><span className="pin garage legend-pin" aria-hidden="true" /> Public garage</div>
+            {showCurbs ? <div className="legend-row"><span className="legend-line" aria-hidden="true" /> Mapped curb zone</div> : null}
+            <p className="legend-note">{cameraVisibilityNote()} Check signs and the snapshot.</p>
+          </div>
+        ) : null}
+      </aside>
+
+      {curbError ? (
+        <div className="data-status" role="status">
+          {curbError}
+        </div>
+      ) : null}
 
       <div className={`top-chrome${query.trim().length >= 2 ? " searching" : ""}`}>
         <div className="map-topbar">
@@ -1899,13 +2013,14 @@ export function ParkingApp() {
       ) : null}
 
       {recsVisible && recommendations && anchor ? (
-        <section className="drawer recs-sheet" aria-label="Nearby blocks that fit this stay">
+        <section className="drawer recs-sheet" aria-label={recsHeading?.title ?? "Nearby parking recommendations"}>
           <div className="sheet-handle" />
           <div className="drawer-body">
             <div className="drawer-head">
               <div>
-                <h2>{recommendations.blocks.length ? "Blocks that fit this stay" : "No curb block fits this stay"}</h2>
+                <h2>{recsHeading?.title ?? "Nearby parking"}</h2>
                 <p className="meta">Near {anchor.name}. Ranked for your arrival and stay.</p>
+                {recsHeading?.note ? <p className="disclaimer">{recsHeading.note}</p> : null}
               </div>
               <button className="close-btn" type="button" onClick={() => setRecsOpen(false)} aria-label="Close recommendations">
                 ×
@@ -1914,36 +2029,57 @@ export function ParkingApp() {
             <p className="event-note">{EVENT_NOTE}</p>
             {recommendations.emptyReason ? <p className="disclaimer">{recommendations.emptyReason}</p> : null}
             {recommendations.blocks.map((block) => {
-              const pay = curbPayInfo({
-                cameraId: block.camera.id,
-                lat: block.camera.lat,
-                lng: block.camera.lng,
-                zones: curb?.zones ?? [],
-                choice: stay,
-                now: new Date(nowTick),
-                stay: block.stay,
-              });
+              const pay = city.features.parkAtx
+                ? curbPayInfo({
+                    cameraId: block.camera.id,
+                    lat: block.camera.lat,
+                    lng: block.camera.lng,
+                    zones: curb?.zones ?? [],
+                    choice: stay,
+                    now: new Date(nowTick),
+                    stay: block.stay,
+                    timeZone: city.timezone,
+                  })
+                : null;
+              const district = city.features.auditedCameras
+                ? districtLabel(block.camera.id)
+                : city.beta
+                  ? "Seattle Beta"
+                  : city.name;
               return (
-              <article className="rec-card" key={block.camera.id}>
-                <div className="rank-label">{block.rankLabel}</div>
+              <article className={`rec-card${block.verifiedFit ? "" : " unverified"}`} key={block.camera.id}>
+                <div className="rank-label">
+                  {block.rankLabel}
+                  {block.verifiedFit ? " · Verified rule fit" : " · Unverified — check signs"}
+                </div>
                 <h3>{block.blockLabel}</h3>
                 <p className="meta">
-                  {prettyName(block.camera.name)} · {districtLabel(block.camera.id)} ·{" "}
+                  {prettyName(block.camera.name)} · {district} ·{" "}
                   {walkOrStraightLine(block.destLat, block.destLng, straightLineLabel(block.meters))}
                 </p>
-                <p className={`curb-status-badge${pay.badge.startsWith("Restricted") ? " restricted" : pay.badge.startsWith("Parking rules unverified") ? " unverified" : " paid"}`}>
-                  {pay.badge}
-                </p>
+                {pay ? (
+                  <p className={`curb-status-badge${pay.badge.startsWith("Restricted") ? " restricted" : pay.badge.startsWith("Parking rules unverified") || block.stay.kind !== "ok" ? " unverified" : " paid"}`}>
+                    {pay.badge}
+                  </p>
+                ) : null}
                 <div className="evidence-row">
-                  <span className="evidence-chip">Camera view: {block.visibility}</span>
+                  <span className={`evidence-chip stay-${block.stay.kind}`}>Curb rule fit: {block.stay.badge}</span>
                   <span className={`evidence-chip demand-${block.demand}`}>Expected demand: {block.demand}</span>
+                  <span className="evidence-chip">Camera view: {block.visibility}</span>
+                  <span className="evidence-chip">Snapshot freshness: open camera · capture time unknown</span>
                   <span className="evidence-chip">
                     Recent check-ins:{" "}
                     {block.report ? formatCheckInLine(block.report, nowTick, formatAge) : "None in 20 min"}
                   </span>
-                  <span className={`evidence-chip stay-${block.stay.kind}`}>Curb rule fit: {block.stay.badge}</span>
+                  {block.occupancy ? (
+                    <span className="evidence-chip">
+                      {block.occupancy.ratioLabel} · {block.occupancy.blockName}. {block.occupancy.freshness} Not a live curb count.
+                    </span>
+                  ) : city.beta ? (
+                    <span className="evidence-chip">SDOT paid occupancy unavailable for this camera.</span>
+                  ) : null}
                 </div>
-                {block.stay.costLabel ? <p className="meta">{block.stay.costLabel}</p> : null}
+                {block.stay.costLabel ? <p className="meta">{block.stay.costLabel} for this stay</p> : null}
                 <div className="rec-actions">
                   <a
                     className="directions"
@@ -1954,7 +2090,7 @@ export function ParkingApp() {
                     Directions
                   </a>
                   <button className="secondary-btn" type="button" onClick={() => openCamera(block.camera, true)}>
-                    Snapshot
+                    View camera
                   </button>
                   <button
                     className="secondary-btn"
@@ -1995,6 +2131,9 @@ export function ParkingApp() {
                 <p className="meta">Availability unconfirmed. Live occupancy unconfirmed.</p>
                 <p className="meta">{recommendations.backup.entrance}</p>
                 <p className="meta">{recommendations.backup.hours}</p>
+                {/unverified/i.test(recommendations.backup.hours) ? (
+                  <p className="disclaimer">Garage hours unverified — check before driving. Occupancy is not guaranteed.</p>
+                ) : null}
                 {recommendations.backupHoursNote ? <p className="disclaimer">{recommendations.backupHoursNote}</p> : null}
                 <div className="rec-actions">
                   <a
@@ -2082,7 +2221,7 @@ export function ParkingApp() {
                     `${straightLineLabel(meters)}${anchor ? ` from ${anchor.name}` : ""}`,
                   )}{" "}
                   · Availability unconfirmed
-                  {` · ${garageStayLabel(plannedGarageFit(garage, stay, new Date(nowTick))) ?? "Check hours before driving"}`}
+                  {` · ${garageStayLabel(plannedGarageFit(garage, stay, new Date(nowTick), city.timezone)) ?? "Check hours before driving"}`}
                 </span>
               </button>
             ))}
@@ -2401,7 +2540,7 @@ function CameraDetails({
   onAddNote,
 }: {
   camera: Camera;
-  demand: ReturnType<typeof expectedDemand>;
+  demand: ReturnType<typeof demandStatus>;
   stay: ReturnType<typeof evaluateStay>;
   pay: CurbPayInfo;
   destLat: number;
@@ -2474,10 +2613,10 @@ function CameraDetails({
       </div>
 
       <div className="verdict-row">
-        <div className={`verdict-card demand-${demand.level}`}>
+        <div className={`verdict-card demand-${demand.label}`}>
           <div className="verdict-label">Expected demand</div>
-          <strong>{city.features.austinStayRules ? demand.level : "Unverified"}</strong>
-          <p>{city.features.austinStayRules ? "Estimate, not live computer vision." : "SDOT paid occupancy is separate and not real-time."}</p>
+          <strong>{demand.label}</strong>
+          <p>{demand.confidence === "estimate" ? "Estimate, not live computer vision." : "SDOT paid occupancy is separate and not real-time."}</p>
         </div>
         <div className={`verdict-card stay-${stay.kind}`}>
           <div className="verdict-label">Curb rule fit</div>
@@ -2512,7 +2651,7 @@ function CameraDetails({
           >
             {/* Blob URLs from the cached snapshot proxy are not compatible with next/image. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={snapshotUrl} alt={`Live snapshot from camera ${camera.id} at ${prettyName(camera.name)}`} />
+            <img src={snapshotUrl} alt={`Cached snapshot from camera ${camera.id} at ${prettyName(camera.name)}. Capture time unknown.`} />
             <span className="snapshot-zoom-hint">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -2527,9 +2666,15 @@ function CameraDetails({
         ) : null}
         {snapshotState === "error" || (!feedOk && !snapshotUrl && snapshotState !== "loading") ? (
           <div className="snapshot-fallback">
-            {feedOk
-              ? "This camera is slow or offline. Try refresh in a moment, or check a nearby curb camera."
-              : "Feed unavailable. Try a nearby curb camera."}
+            <p>
+              {feedOk
+                ? "This camera snapshot is delayed, missing, or failed. Capture time is unknown."
+                : "Feed unavailable. Capture time is unknown."}
+            </p>
+            <button className="secondary-btn" type="button" onClick={onRefresh}>
+              Retry snapshot
+            </button>
+            <p>Check a nearby curb camera or the backup garage.</p>
           </div>
         ) : null}
       </div>
@@ -2675,11 +2820,9 @@ function CameraDetails({
         <div className="note-card">
           <div className="section-label">Expected demand factors</div>
           <p>
-            {city.features.austinStayRules
-              ? `${demand.clock.label}. ${demand.detail}`
-              : "Seattle demand is not estimated from a local model yet."}
+            {demand.clockLabel}. {demand.detail}
           </p>
-          <p>{city.features.austinStayRules ? demand.disclaimer : "Use the SDOT paid-occupancy snapshot and the camera image, then check posted signs."}</p>
+          <p>{demand.disclaimer}</p>
           <p>{stay.detail}</p>
         </div>
         <div className="note-card">
@@ -2761,7 +2904,12 @@ function GarageDetails({
 }) {
   if (selected.kind === "visitor") {
     const garage = selected.garage;
-    const hoursFit = plannedGarageFit(garage, stay, new Date(nowTick));
+    const hoursFit = plannedGarageFit(
+      garage,
+      stay,
+      new Date(nowTick),
+      garage.id.startsWith("sea-") ? "America/Los_Angeles" : "America/Chicago",
+    );
     return (
       <div className="sheet-body">
         {onBackToBlocks ? (

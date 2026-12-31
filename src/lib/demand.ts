@@ -1,4 +1,4 @@
-import { chicagoClock, type ChicagoClock } from "@/lib/chicago-time";
+import { zonedClock, type ChicagoClock } from "@/lib/chicago-time";
 
 export type DemandLevel = "Low" | "Moderate" | "High";
 
@@ -21,11 +21,12 @@ function lower(level: DemandLevel): DemandLevel {
 
 export function expectedDemand(options: {
   now?: Date;
+  timeZone?: string;
   meteredSpaces?: number;
   restrictedSpaces?: number;
   fromLive?: boolean;
 }): DemandEstimate {
-  const clock = chicagoClock(options.now);
+  const clock = zonedClock(options.timeZone ?? "America/Chicago", options.now);
   const hour = clock.hour + clock.minute / 60;
   const weekend = clock.weekdayIndex === 0 || clock.weekdayIndex === 6;
   let level: DemandLevel = "Moderate";

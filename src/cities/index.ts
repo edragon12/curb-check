@@ -19,7 +19,7 @@ export const CITIES: Record<CityId, CityAdapter> = {
 
 export const CITY_OPTIONS: { id: CityId; label: string }[] = [
   { id: "austin", label: "Austin" },
-  { id: "seattle", label: "Seattle" },
+  { id: "seattle", label: "Seattle Beta" },
 ];
 
 export function parseCityId(raw: string | null | undefined): CityId {
