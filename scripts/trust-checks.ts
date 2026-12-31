@@ -17,6 +17,7 @@ import { drivingDirectionsUrl, walkingDirectionsUrl } from "../src/lib/maps-pref
 import { recommendBlocks } from "../src/lib/recommend";
 import {
   curbDirectionsTarget,
+  austinSideCaveat,
   evaluateStay,
   matchBlockZones,
   arrivalDate,
@@ -24,7 +25,9 @@ import {
   type StayChoice,
   type StayHours,
 } from "../src/lib/stay";
-import { occupancySummary, seattleSegmentTitle } from "../src/lib/seattle-label";
+import { occupancyFreshness, occupancySourceHealth } from "../src/lib/occupancy-freshness";
+import { nearbyCameraNote, occupancySummary, seattleSegmentTitle } from "../src/lib/seattle-label";
+import { evaluateSeattleStay } from "../src/lib/stay";
 import { demandStatus, recommendationHeading, unverifiedFitBadge } from "../src/lib/status";
 import { snapshotAgeLabel } from "../src/lib/snapshot-age";
 import { feedbackSummary } from "../src/lib/history";
@@ -163,7 +166,7 @@ check("#132 matches LAVACA ST 501 WC only, not 601 WC", () => {
   );
   assert.equal(fridayEvening.kind, "ok", fridayEvening.detail);
   assert.equal(fridayEvening.zoneName, "LAVACA ST 501 WC");
-  assert.match(fridayEvening.badge, /OK for 2h stay/);
+  assert.match(fridayEvening.badge, /Fits published rules/);
   assert.match(fridayEvening.costLabel ?? "", /\$4/);
   const wednesdayLong = verdict("132", stay({ durationHours: 4 }));
   assert.equal(wednesdayLong.kind, "conflict", wednesdayLong.detail);
@@ -195,6 +198,13 @@ check("7th and Colorado does not claim OK while a matched curb time limit is unv
   assert.equal(result.badge, "2h fit unverified — check signs");
   assert.match(result.detail, /W 7TH ST 200 SC/);
   assert.match(result.detail, /time limit unverified/i);
+  assert.match(result.detail, /Verified side: W 7TH ST 200 NC/);
+  assert.match(result.detail, /Unknown side: W 7TH ST 200 SC/);
+  assert.doesNotMatch(result.detail, /Unknown side: W 7TH ST 200 SC; W 7TH ST 200 SC/);
+  assert.equal(
+    austinSideCaveat(result.detail),
+    "Verified side: W 7TH ST 200 NC 10 hr. Unknown side: W 7TH ST 200 SC — check signs.",
+  );
   assert.doesNotMatch(result.badge, /^OK/);
 });
 
@@ -271,6 +281,108 @@ check("Seattle segment titles use short title case", () => {
       "SDOT paid-occupancy snapshot as of Dec 30, 7:59 PM PT (15h ago). This is not a real-time curb count.",
     ),
     "SDOT paid occupancy 4/9 (44%) · Dec 30, 7:59 PM PT (15h ago) · not a live curb count",
+  );
+});
+
+check("stale SDOT occupancy stays historical and is not treated as current vacancy", () => {
+  const stale = occupancyFreshness({
+    observedAt: "2026-12-30T19:59:00.000",
+    ratioLabel: "SDOT paid occupancy 0/3 (0%)",
+    now: Date.parse("2026-12-31T20:00:00Z"),
+  });
+  assert.equal(stale.status, "stale");
+  assert.equal(stale.primary, "No recent occupancy observation");
+  assert.match(stale.secondary ?? "", /0\/3/);
+  assert.match(stale.secondary ?? "", /historical paid occupancy, not current vacancy/);
+  assert.doesNotMatch(stale.primary, /available|open spaces/i);
+  const recent = occupancyFreshness({
+    observedAt: "2026-12-31T11:59:00.000",
+    ratioLabel: "SDOT paid occupancy 4/9 (44%)",
+    now: Date.parse("2026-12-31T20:30:00Z"),
+  });
+  assert.equal(recent.status, "recent");
+  const health = occupancySourceHealth("2026-12-29T19:59:00.000", Date.parse("2026-12-31T20:00:00Z"));
+  assert.equal(health.degraded, true);
+});
+
+check("known Seattle 120-minute limits conflict with a 4-hour stay", () => {
+  const zone = {
+    id: "sea-1",
+    blockName: "1ST AVE BETWEEN STEWART ST AND VIRGINIA ST · NE side",
+    parkingType: "Paid Parking",
+    hours: "Paid hours unverified — check posted signs",
+    timeLimit: "120 min",
+    spaces: "9",
+    restrictions: "SDOT paid occupancy 4/9 (44%)",
+    description: "snapshot",
+    mobilePayId: "",
+    category: "metered" as const,
+    coordinates: [[[-122.3413, 47.6102], [-122.3411, 47.6104]]] as [number, number][][],
+    observedAt: "2026-12-30T19:59:00.000",
+  };
+  const twoHour = evaluateSeattleStay({
+    zone,
+    choice: stay({ durationHours: 2 }),
+    now: new Date("2026-12-31T20:00:00Z"),
+    timeZone: "America/Los_Angeles",
+  });
+  assert.equal(twoHour.kind, "unknown");
+  assert.match(twoHour.detail, /120 min/);
+  const fourHour = evaluateSeattleStay({
+    zone,
+    choice: stay({ durationHours: 4 }),
+    now: new Date("2026-12-31T20:00:00Z"),
+    timeZone: "America/Los_Angeles",
+  });
+  assert.equal(fourHour.kind, "conflict");
+  assert.match(fourHour.detail, /120 min/);
+});
+
+check("recommendation waypoints stay separate from camera locations", () => {
+  const camera = {
+    id: "sea-CMR-0444",
+    name: "Alaskan Way & Elliott Way",
+    lat: 47.608724,
+    lng: -122.342892,
+    dist: 467,
+  };
+  const zone = {
+    id: "sea-western",
+    blockName: "WESTERN AVE BETWEEN PIKE ST AND PINE ST · SW side",
+    parkingType: "Paid Parking",
+    hours: "Paid hours unverified — check posted signs",
+    timeLimit: "120 min",
+    spaces: "3",
+    restrictions: "SDOT paid occupancy 1/3 (33%)",
+    description: "snapshot",
+    mobilePayId: "",
+    category: "metered" as const,
+    coordinates: [[[-122.3418, 47.6094], [-122.3416, 47.6096]]] as [number, number][][],
+    observedAt: "2026-12-30T19:59:00.000",
+  };
+  const result = recommendBlocks({
+    origin: { lat: 47.6093968, lng: -122.3414102 },
+    zones: [zone],
+    spaces: [],
+    reports: {},
+    stay: stay({ durationHours: 2 }),
+    now: new Date("2026-12-31T20:00:00Z"),
+    cameras: [camera],
+    unverifiedCurb: true,
+    cityId: "seattle",
+    timezone: "America/Los_Angeles",
+  });
+  assert.equal(result.blocks.length, 1);
+  const block = result.blocks[0];
+  assert.ok(block);
+  assert.notEqual(block.destLat, camera.lat);
+  assert.notEqual(block.destLng, camera.lng);
+  assert.match(block.blockLabel, /Western Ave/);
+  assert.match(block.cameraNote ?? "", /Nearby camera: Alaskan Way & Elliott Way/);
+  assert.match(block.cameraNote ?? "", /not street-verified/);
+  assert.match(block.cameraNote ?? "", /not street-verified/);
+  assert.ok(
+    nearbyCameraNote("Alaskan Way & Elliott Way", camera, { lat: block.destLat, lng: block.destLng }),
   );
 });
 
@@ -1134,9 +1246,10 @@ check("Seattle destination index and garage hours stay honest", () => {
   assert.equal(searchLocalDestinations("needle", 6, SEATTLE_DESTINATIONS)[0]?.name, "Space Needle");
   assert.ok(SEATTLE_VISITOR_GARAGES.length >= 5);
   for (const garage of SEATTLE_VISITOR_GARAGES) {
-    assert.match(garage.hours, /unverified/i);
     assert.ok(Number.isFinite(garage.entranceLat) && Number.isFinite(garage.entranceLng), garage.id);
   }
+  assert.match(SEATTLE_VISITOR_GARAGES.find((garage) => garage.id === "sea-pike-place")?.hours ?? "", /5:00 AM/);
+  assert.match(SEATTLE_VISITOR_GARAGES.find((garage) => garage.id === "sea-union-station")?.hours ?? "", /unverified/i);
 });
 
 check("stats rollup counts Chicago days, unique visitors, searches, and core cameras", () => {

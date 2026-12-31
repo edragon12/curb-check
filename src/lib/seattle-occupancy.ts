@@ -209,6 +209,7 @@ export function occupancyToZone(occupancy: SeattleOccupancy, paths?: [number, nu
     mobilePayId: "",
     category: categoryFor("", occupancy.category),
     coordinates,
+    observedAt: occupancy.observedAt,
   };
 }
 

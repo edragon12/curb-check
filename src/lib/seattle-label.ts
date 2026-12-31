@@ -26,3 +26,28 @@ export function occupancySummary(ratioLabel: string, freshness: string): string 
   const stamp = freshness.match(/as of ([^.]+)/i)?.[1];
   return stamp ? `${ratioLabel} · ${stamp} · not a live curb count` : `${ratioLabel} · not a live curb count`;
 }
+
+export function cameraSegmentSeparationMeters(
+  camera: { lat: number; lng: number },
+  waypoint: { lat: number; lng: number },
+): number {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const dLat = toRad(waypoint.lat - camera.lat);
+  const dLng = toRad(waypoint.lng - camera.lng);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(camera.lat)) * Math.cos(toRad(waypoint.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+export function nearbyCameraNote(
+  cameraName: string,
+  camera: { lat: number; lng: number },
+  waypoint: { lat: number; lng: number },
+  viewUnverified = true,
+): string | null {
+  if (cameraSegmentSeparationMeters(camera, waypoint) < 25) return null;
+  return viewUnverified
+    ? `Nearby camera: ${cameraName}. Its view of this recommended curb is not street-verified.`
+    : `Nearby camera: ${cameraName}. Directions go to the mapped curb, not the camera.`;
+}

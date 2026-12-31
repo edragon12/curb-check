@@ -11,8 +11,34 @@ export type GarageVisitFit = {
 export const BACKUP_HOURS_UNVERIFIED = "Backup garage (hours unverified — check before driving)";
 export const REASONABLE_BACKUP_METERS = 1600;
 
+type GarageSchedule = {
+  openMinutes: number;
+  closeMinutes: number;
+  overnightClose: boolean;
+  note?: string;
+};
+
+const SEATTLE_SCHEDULES: Record<string, GarageSchedule> = {
+  "sea-pike-place": { openMinutes: 5 * 60, closeMinutes: 2 * 60, overnightClose: true },
+  "sea-pacific-place": { openMinutes: 5 * 60, closeMinutes: 2 * 60, overnightClose: true },
+  "sea-scc-arch": { openMinutes: 5 * 60 + 30, closeMinutes: 24 * 60, overnightClose: false },
+  "sea-scc-summit": { openMinutes: 5 * 60 + 30, closeMinutes: 24 * 60, overnightClose: false },
+  "sea-freeway-park": { openMinutes: 5 * 60 + 30, closeMinutes: 20 * 60, overnightClose: false },
+  "sea-lumen": {
+    openMinutes: 6 * 60,
+    closeMinutes: 18 * 60,
+    overnightClose: false,
+    note: "Non-event published hours. Event-day hours differ — check before driving.",
+  },
+};
+
 export function garageHoursVerified(garage: VisitorGarage): boolean {
-  return garage.id === "seaholm" || garage.id === "acc-5th" || garage.id === "capitol";
+  return (
+    garage.id === "seaholm" ||
+    garage.id === "acc-5th" ||
+    garage.id === "capitol" ||
+    Boolean(SEATTLE_SCHEDULES[garage.id])
+  );
 }
 
 export function backupGarageTitle(fit: GarageVisitFit): string {
@@ -99,12 +125,44 @@ export function garageVisitFit(
     };
   }
 
+  const schedule = SEATTLE_SCHEDULES[garage.id];
+  if (schedule) {
+    const coversVisit = visitCoveredBySchedule(arrival, departure, schedule, timeZone);
+    return {
+      coversVisit,
+      preferAsBackup: coversVisit,
+      hoursVerified: true,
+      flag: coversVisit
+        ? schedule.note ?? null
+        : "Published hours do not cover this visit — check before driving",
+    };
+  }
+
   return {
     coversVisit: false,
     preferAsBackup: false,
     hoursVerified: false,
     flag: "Hours unverified — check before driving",
   };
+}
+
+function visitCoveredBySchedule(
+  arrival: Date,
+  departure: Date,
+  schedule: GarageSchedule,
+  timeZone: string,
+): boolean {
+  const points = [arrival, departure];
+  return points.every((point) => {
+    const minutes = minutesOf(point, timeZone);
+    if (schedule.overnightClose) {
+      return minutes >= schedule.openMinutes || minutes < schedule.closeMinutes;
+    }
+    if (schedule.closeMinutes >= 24 * 60) {
+      return minutes >= schedule.openMinutes;
+    }
+    return minutes >= schedule.openMinutes && minutes < schedule.closeMinutes;
+  });
 }
 
 export function garageEntrance(garage: VisitorGarage): { lat: number; lng: number } {
