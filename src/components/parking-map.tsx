@@ -845,10 +845,11 @@ export function ParkingMap({
     );
     const fit = () => {
       const mobile = window.innerWidth < 900;
-      const sheet = document.querySelector<HTMLElement>(".recs-sheet, .sheet");
-      const sheetHeight = sheet && getComputedStyle(sheet).display !== "none"
-        ? Math.ceil(sheet.getBoundingClientRect().height)
-        : 0;
+      const sheet = [...document.querySelectorAll<HTMLElement>(".recs-sheet, .sheet, .drawer")].find((el) => {
+        const style = getComputedStyle(el);
+        return style.display !== "none" && el.getBoundingClientRect().height > 0;
+      });
+      const sheetHeight = sheet ? Math.ceil(sheet.getBoundingClientRect().height) : 0;
       if (mobile && (resultsOpen || sheetOpen) && sheetHeight === 0) return false;
       map.fitBounds(bounds, {
         padding: mobile
