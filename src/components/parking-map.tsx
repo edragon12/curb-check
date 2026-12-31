@@ -494,9 +494,11 @@ export function ParkingMap({
     map.on("zoomend", () => {
       setZoomTick((value) => value + 1);
     });
-    map.on("load", () => {
-      callbacksRef.current.onMapStatus?.("ready");
-    });
+    const markReady = () => {
+      if (map.loaded() || map.isStyleLoaded()) callbacksRef.current.onMapStatus?.("ready");
+    };
+    map.on("load", markReady);
+    map.on("idle", markReady);
     map.on("error", () => {
       if (!map.loaded()) callbacksRef.current.onMapStatus?.("error");
     });

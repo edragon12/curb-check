@@ -1123,7 +1123,6 @@ export function ParkingApp() {
     setWalkByOrigin({});
     setCurb(null);
     setCurbError(null);
-    setMapStatus("loading");
     setMapCenter({ lat: nextCity.center.lat, lng: nextCity.center.lng });
     setFlyTo({ lat: nextCity.center.lat, lng: nextCity.center.lng, zoom: nextCity.zoom, mode: "exact" });
     const nextSearch = cityUrl(nextCityId, window.location.search);
