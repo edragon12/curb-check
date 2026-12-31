@@ -8,9 +8,10 @@ import {
   garageVisitFit,
   REASONABLE_BACKUP_METERS,
 } from "@/lib/garage-hours";
-import { haversineMeters, polylineMidpoint } from "@/lib/geo";
+import { haversineMeters, polylineMidpoint, prettyName } from "@/lib/geo";
 import { nearbyCurbCounts } from "@/lib/odds";
 import type { CameraReportSummary } from "@/lib/reports";
+import { seattleSegmentTitle } from "@/lib/seattle-label";
 import { demandStatus, unverifiedFitBadge, type DemandLabel } from "@/lib/status";
 import {
   arrivalDate,
@@ -55,6 +56,10 @@ export type GarageBackup = {
 };
 
 const RANK_LABELS = ["1st choice", "2nd choice", "3rd choice"] as const;
+
+function prettyCameraName(name: string): string {
+  return prettyName(name);
+}
 const NEARBY_METERS = 900;
 
 function demandScore(level: DemandLabel): number {
@@ -250,8 +255,8 @@ export function recommendBlocks(options: {
     camera: item.camera,
     blockLabel: unverifiedCurb
       ? item.dest.blockName && item.dest.blockName !== item.camera.name
-        ? item.dest.blockName
-        : item.camera.name
+        ? seattleSegmentTitle(item.dest.blockName)
+        : prettyCameraName(item.camera.name)
       : blockDescription(item.camera.id, item.camera.name),
     meters: item.meters,
     demand: item.demand.label,

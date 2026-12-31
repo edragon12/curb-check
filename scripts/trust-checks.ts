@@ -24,6 +24,7 @@ import {
   type StayChoice,
   type StayHours,
 } from "../src/lib/stay";
+import { occupancySummary, seattleSegmentTitle } from "../src/lib/seattle-label";
 import { demandStatus, recommendationHeading, unverifiedFitBadge } from "../src/lib/status";
 import { snapshotAgeLabel } from "../src/lib/snapshot-age";
 import { feedbackSummary } from "../src/lib/history";
@@ -257,6 +258,20 @@ check("overnight departure uses city-local time and rolls to the next day", () =
     hourCycle: "h23",
   }).format(seattleArrival);
   assert.equal(seattleClock, "14");
+});
+
+check("Seattle segment titles use short title case", () => {
+  assert.equal(
+    seattleSegmentTitle("1ST AVE BETWEEN STEWART ST AND VIRGINIA ST · NE side"),
+    "1st Ave · Stewart–Virginia · NE side",
+  );
+  assert.equal(
+    occupancySummary(
+      "SDOT paid occupancy 4/9 (44%)",
+      "SDOT paid-occupancy snapshot as of Dec 30, 7:59 PM PT (15h ago). This is not a real-time curb count.",
+    ),
+    "SDOT paid occupancy 4/9 (44%) · Dec 30, 7:59 PM PT (15h ago) · not a live curb count",
+  );
 });
 
 check("snapshot labels never call a cached photo live", () => {

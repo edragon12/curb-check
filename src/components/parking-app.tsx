@@ -100,6 +100,7 @@ import {
 import { readParkedSpot, writeParkedSpot, type ParkedSpot } from "@/lib/parked";
 import { feedbackSummary, historyBadge, type CameraHistory } from "@/lib/history";
 import { garageStayLabel, garageVisitFit } from "@/lib/garage-hours";
+import { occupancySummary, seattleSegmentTitle } from "@/lib/seattle-label";
 import { snapshotAgeLabel } from "@/lib/snapshot-age";
 import { curbPayInfo, type CurbPayInfo } from "@/lib/curb-pay";
 
@@ -299,7 +300,7 @@ export function ParkingApp() {
   const [feedbackFor, setFeedbackFor] = useState<ParkedSpot | null>(null);
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "error">("loading");
   const [hintDismissed, setHintDismissed] = useState(true);
-  const [legendOpen, setLegendOpen] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(false);
 
   const visibleCameras = useMemo(() => {
     if (cityId === "seattle") return cityCameras;
@@ -507,7 +508,7 @@ export function ParkingApp() {
           kind: "unknown" as const,
           badge: `${stay.durationHours}h fit unverified — check signs`,
           detail: nearestSeattleZone
-            ? `${nearestSeattleZone.restrictions}. Mapped segment ${nearestSeattleZone.blockName}. ${nearestSeattleZone.description}`
+            ? `${occupancySummary(nearestSeattleZone.restrictions, nearestSeattleZone.description)}. Mapped segment ${seattleSegmentTitle(nearestSeattleZone.blockName)}.`
             : curb
               ? "Seattle curb views are not street-verified. Check posted signs."
               : "SDOT paid-occupancy overlay is still loading. Curb views are not street-verified.",
@@ -620,10 +621,17 @@ export function ParkingApp() {
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 420px)");
+    const desktop = window.matchMedia("(min-width: 900px)");
     const sync = () => setCompactSearch(media.matches);
+    const syncLegend = () => setLegendOpen(desktop.matches);
     sync();
+    syncLegend();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    desktop.addEventListener("change", syncLegend);
+    return () => {
+      media.removeEventListener("change", sync);
+      desktop.removeEventListener("change", syncLegend);
+    };
   }, []);
 
   useEffect(() => {
@@ -1360,14 +1368,18 @@ export function ParkingApp() {
         </div>
       ) : null}
 
-      <aside className={`map-legend${legendOpen ? " open" : ""}`} aria-label="Map legend">
+      <aside
+        className={`map-legend${legendOpen ? " open" : ""}${recsVisible || detailOpen ? " sheet-covered" : ""}`}
+        aria-label="Map legend"
+        hidden={recsVisible || detailOpen}
+      >
         <button
           className="legend-toggle"
           type="button"
           aria-expanded={legendOpen}
           onClick={() => setLegendOpen((value) => !value)}
         >
-          {legendOpen ? "Hide legend" : "Map legend"}
+          {legendOpen ? "Hide legend" : "Legend"}
         </button>
         {legendOpen ? (
           <div className="legend-body">
@@ -1402,7 +1414,7 @@ export function ParkingApp() {
             <span className="sr-only">City</span>
             <select
               value={cityId}
-              aria-label="City"
+              aria-label={city.beta ? "City, Seattle Beta" : "City"}
               onChange={(event) => switchCity(event.target.value === "seattle" ? "seattle" : "austin")}
             >
               {CITY_OPTIONS.map((option) => (
@@ -1411,6 +1423,7 @@ export function ParkingApp() {
                 </option>
               ))}
             </select>
+            {city.beta ? <span className="beta-badge">Beta</span> : null}
           </label>
           <label className="search-card">
             <span className="sr-only">Curb Check</span>
@@ -1816,7 +1829,7 @@ export function ParkingApp() {
               ×
             </button>
           </div>
-          <p className="meta">{inspect.zone.blockName}</p>
+          <p className="meta">{city.beta ? seattleSegmentTitle(inspect.zone.blockName) : inspect.zone.blockName}</p>
           {inspect.space ? <p className="meta">Parking space {inspect.space.id}</p> : null}
           <p>Hours: {inspect.zone.hours}</p>
           <p>Time limit: {inspect.zone.timeLimit}</p>
@@ -2074,29 +2087,23 @@ export function ParkingApp() {
                   {prettyName(block.camera.name)} · {district} ·{" "}
                   {walkOrStraightLine(block.destLat, block.destLng, straightLineLabel(block.meters))}
                 </p>
-                {pay ? (
-                  <p className={`curb-status-badge${pay.badge.startsWith("Restricted") ? " restricted" : pay.badge.startsWith("Parking rules unverified") || block.stay.kind !== "ok" ? " unverified" : " paid"}`}>
-                    {pay.badge}
-                  </p>
-                ) : null}
-                <div className="evidence-row">
-                  <span className={`evidence-chip stay-${block.stay.kind}`}>Curb rule fit: {block.stay.badge}</span>
-                  <span className={`evidence-chip demand-${block.demand}`}>Expected demand: {block.demand}</span>
-                  <span className="evidence-chip">Camera view: {block.visibility}</span>
-                  <span className="evidence-chip">Snapshot freshness: open camera · capture time unknown</span>
-                  <span className="evidence-chip">
-                    Recent check-ins:{" "}
-                    {block.report ? formatCheckInLine(block.report, nowTick, formatAge) : "None in 20 min"}
-                  </span>
-                  {block.occupancy ? (
-                    <span className="evidence-chip">
-                      {block.occupancy.ratioLabel} · {block.occupancy.blockName}. {block.occupancy.freshness} Not a live curb count.
-                    </span>
-                  ) : city.beta ? (
-                    <span className="evidence-chip">SDOT paid occupancy unavailable for this camera.</span>
+                <div className="decision-row">
+                  <span className={`evidence-chip stay-${block.stay.kind}`}>{block.stay.badge}</span>
+                  <span className={`evidence-chip demand-${block.demand}`}>Demand: {block.demand}</span>
+                  {block.stay.costLabel ? <span className="evidence-chip">{block.stay.costLabel}</span> : null}
+                  {pay && !block.stay.costLabel ? (
+                    <span className={`evidence-chip${pay.badge.startsWith("Restricted") ? " conflict" : ""}`}>{pay.badge}</span>
                   ) : null}
                 </div>
-                {block.stay.costLabel ? <p className="meta">{block.stay.costLabel} for this stay</p> : null}
+                <p className="meta compact-meta">
+                  Camera: {block.visibility}
+                  {block.report ? ` · ${formatCheckInLine(block.report, nowTick, formatAge)}` : " · No check-in in 20 min"}
+                  {block.occupancy
+                    ? ` · ${occupancySummary(block.occupancy.ratioLabel, block.occupancy.freshness)}`
+                    : city.beta
+                      ? " · SDOT occupancy unavailable"
+                      : ""}
+                </p>
                 <div className="rec-actions">
                   <a
                     className="directions"
