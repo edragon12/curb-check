@@ -40,7 +40,7 @@ Camera visibility, expected demand, and driver check-ins are shown separately. N
 - Destination search from [Photon](https://photon.komoot.io/), with Nominatim as a fallback
 - Satellite imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community
 
-City camera snapshots refresh about every 5 minutes. Capture time is unknown, and total lag may approach about 10 minutes.
+City camera snapshots refresh about every 5 minutes. The app labels retrieved time separately from capture time. Capture time is unknown, cached photos are not live, and total lag may approach about 10 minutes.
 
 ## Tech stack
 

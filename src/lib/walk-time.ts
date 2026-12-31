@@ -1,3 +1,5 @@
+import { haversineMeters } from "@/lib/geo";
+
 export const WALK_METERS_PER_MINUTE = 80;
 export const WALK_CACHE_TTL_MS = 60 * 60 * 1000;
 export const OSRM_TIMEOUT_MS = 3500;
@@ -97,6 +99,13 @@ async function fetchOsrm(url: string): Promise<unknown> {
   }
 }
 
+export function walkRouteReliable(route: WalkRoute, from: WalkPoint, to: WalkPoint): boolean {
+  const straight = haversineMeters(from.lat, from.lng, to.lat, to.lng);
+  if (!Number.isFinite(route.distanceMeters) || route.distanceMeters < 0) return false;
+  const limit = Math.max(straight * 2.8, straight + 350);
+  return route.distanceMeters <= limit;
+}
+
 function routeFromOsrm(distanceMeters: unknown, durationSeconds: unknown): WalkRoute | null {
   const distance = typeof distanceMeters === "number" ? distanceMeters : Number(distanceMeters);
   const duration =
@@ -120,7 +129,7 @@ export async function lookupWalkRoute(from: WalkPoint, to: WalkPoint): Promise<W
   };
   if (payload.code !== "Ok" || !payload.routes?.[0]) return null;
   const route = routeFromOsrm(payload.routes[0].distance, payload.routes[0].duration);
-  if (!route) return null;
+  if (!route || !walkRouteReliable(route, from, to)) return null;
   writeWalkCache(from, to, route);
   return route;
 }
@@ -150,8 +159,9 @@ export async function lookupWalkRoutes(origins: WalkPoint[], destination: WalkPo
     if (payload.code !== "Ok" || !payload.distances) throw new Error("OSRM table failed");
     missing.forEach((item, row) => {
       const route = routeFromOsrm(payload.distances?.[row]?.[0], payload.durations?.[row]?.[0]);
-      if (route) writeWalkCache(item.origin, destination, route);
-      results[item.index] = route;
+      const reliable = route && walkRouteReliable(route, item.origin, destination) ? route : null;
+      if (reliable) writeWalkCache(item.origin, destination, reliable);
+      results[item.index] = reliable;
     });
     return results;
   } catch {

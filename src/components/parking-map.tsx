@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   GeoJSONSource,
   Map,
@@ -52,6 +52,8 @@ type ParkingMapProps = {
   locating: boolean;
   sheetOpen: boolean;
   layersOpen: boolean;
+  recommendedRanks?: Record<string, 1 | 2 | 3>;
+  clusterCameras?: boolean;
   onMyLocation: () => void;
   onOpenLayers: () => void;
   onParkedPinChange?: (lat: number, lng: number) => void;
@@ -60,6 +62,7 @@ type ParkingMapProps = {
   onSelectZone: (zone: CurbZone) => void;
   onSelectSpace: (space: CurbSpace) => void;
   onCenterChange: (center: { lat: number; lng: number }) => void;
+  onMapStatus?: (status: "loading" | "ready" | "error") => void;
 };
 
 const STYLE_URL = {
@@ -113,6 +116,7 @@ function styleFor(mapStyle: MapStyle): string | StyleSpecification {
 }
 
 function cameraKind(id: string): string {
+  if (id.startsWith("sea-")) return "unverified";
   const rating = ratingOf(id);
   if (rating === "Usable curb view") return "usable";
   if (rating === "Partial curb view") return "partial";
@@ -124,6 +128,7 @@ function pinElement(
   selected: boolean,
   title: string,
   reportStatus?: CameraReportSummary["status"],
+  rank?: 1 | 2 | 3,
 ) {
   const el = document.createElement("button");
   el.type = "button";
@@ -131,10 +136,56 @@ function pinElement(
   el.title = title;
   el.setAttribute("aria-label", title);
   const reportClass = reportStatus ? ` reported ${reportStatus}` : "";
-  el.innerHTML = `<span class="pin ${kind}${selected ? " selected" : ""}${reportClass}">${
+  const rankClass = rank ? ` ranked rank-${rank}` : "";
+  const label = rank ? String(rank) : "";
+  el.innerHTML = `<span class="pin ${kind}${selected ? " selected" : ""}${reportClass}${rankClass}">${label}${
     reportStatus ? `<span class="pin-badge ${reportStatus}"></span>` : ""
   }</span>`;
   return el;
+}
+
+function clusterElement(count: number, title: string) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.className = "map-pin-btn";
+  el.title = title;
+  el.setAttribute("aria-label", title);
+  el.innerHTML = `<span class="pin cluster">${count}</span>`;
+  return el;
+}
+
+function clusterCamerasByGrid(
+  cameras: Camera[],
+  zoom: number,
+  keepIds: Set<string>,
+): { singles: Camera[]; clusters: Array<{ lat: number; lng: number; cameras: Camera[] }> } {
+  if (zoom >= 15.4) return { singles: cameras, clusters: [] };
+  const cell = zoom < 14.2 ? 0.012 : 0.007;
+  const groups: Record<string, Camera[]> = {};
+  const singles: Camera[] = [];
+  for (const camera of cameras) {
+    if (keepIds.has(camera.id)) {
+      singles.push(camera);
+      continue;
+    }
+    const key = `${Math.round(camera.lat / cell)}:${Math.round(camera.lng / cell)}`;
+    const list = groups[key] ?? [];
+    list.push(camera);
+    groups[key] = list;
+  }
+  const clusters: Array<{ lat: number; lng: number; cameras: Camera[] }> = [];
+  for (const group of Object.values(groups)) {
+    if (group.length === 1) {
+      singles.push(group[0]!);
+      continue;
+    }
+    clusters.push({
+      lat: group.reduce((sum, camera) => sum + camera.lat, 0) / group.length,
+      lng: group.reduce((sum, camera) => sum + camera.lng, 0) / group.length,
+      cameras: group,
+    });
+  }
+  return { singles, clusters };
 }
 
 function zonesToGeoJson(zones: CurbZone[]): GeoJSON.FeatureCollection {
@@ -347,6 +398,8 @@ export function ParkingMap({
   locating,
   sheetOpen,
   layersOpen,
+  recommendedRanks = {},
+  clusterCameras = false,
   onMyLocation,
   onOpenLayers,
   onParkedPinChange,
@@ -355,6 +408,7 @@ export function ParkingMap({
   onSelectZone,
   onSelectSpace,
   onCenterChange,
+  onMapStatus,
 }: ParkingMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<Map | null>(null);
@@ -375,6 +429,7 @@ export function ParkingMap({
     onSelectSpace,
     onCenterChange,
     onParkedPinChange,
+    onMapStatus,
   });
 
   zonesRef.current = zones;
@@ -390,25 +445,33 @@ export function ParkingMap({
     onSelectSpace,
     onCenterChange,
     onParkedPinChange,
+    onMapStatus,
   };
+  const [zoomTick, setZoomTick] = useState(0);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const map = new Map({
-      container: containerRef.current,
-      style: styleFor(initialStyleRef.current),
-      center: [initialCenterRef.current.lng, initialCenterRef.current.lat],
-      zoom: initialZoomRef.current,
-      minZoom: 13,
-      maxZoom: 20,
-      attributionControl: { compact: true },
-      scrollZoom: true,
-      touchZoomRotate: true,
-      doubleClickZoom: true,
-      keyboard: true,
-      dragPan: true,
-    });
+    let map: Map;
+    try {
+      map = new Map({
+        container: containerRef.current,
+        style: styleFor(initialStyleRef.current),
+        center: [initialCenterRef.current.lng, initialCenterRef.current.lat],
+        zoom: initialZoomRef.current,
+        minZoom: 13,
+        maxZoom: 20,
+        attributionControl: { compact: true },
+        scrollZoom: true,
+        touchZoomRotate: true,
+        doubleClickZoom: true,
+        keyboard: true,
+        dragPan: true,
+      });
+    } catch {
+      callbacksRef.current.onMapStatus?.("error");
+      return;
+    }
     map.scrollZoom.enable();
     map.touchZoomRotate.enable();
     map.doubleClickZoom.enable();
@@ -416,8 +479,18 @@ export function ParkingMap({
     mapRef.current = map;
     containerRef.current.dataset.zoom = map.getZoom().toFixed(2);
     containerRef.current.dataset.mapStyle = initialStyleRef.current;
+    callbacksRef.current.onMapStatus?.("loading");
     map.on("zoom", () => {
       if (containerRef.current) containerRef.current.dataset.zoom = map.getZoom().toFixed(2);
+    });
+    map.on("zoomend", () => {
+      setZoomTick((value) => value + 1);
+    });
+    map.on("load", () => {
+      callbacksRef.current.onMapStatus?.("ready");
+    });
+    map.on("error", () => {
+      if (!map.loaded()) callbacksRef.current.onMapStatus?.("error");
     });
 
     const onKeyZoom = (event: KeyboardEvent) => {
@@ -610,16 +683,51 @@ export function ParkingMap({
       markersRef.current.push(marker);
     }
 
-    for (const camera of cameras) {
+    const keepIds = new Set<string>([
+      ...Object.keys(recommendedRanks),
+      ...(selectedCameraId ? [selectedCameraId] : []),
+    ]);
+    const grouped = clusterCameras
+      ? clusterCamerasByGrid(cameras, map.getZoom(), keepIds)
+      : { singles: cameras, clusters: [] };
+
+    for (const cluster of grouped.clusters) {
+      const title = `${cluster.cameras.length} street cameras`;
+      const el = clusterElement(cluster.cameras.length, title);
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        map.easeTo({
+          center: [cluster.lng, cluster.lat],
+          zoom: Math.min(map.getZoom() + 1.6, 17),
+          duration: 280,
+        });
+      });
+      markersRef.current.push(
+        new Marker({ element: el, anchor: "center" })
+          .setLngLat([cluster.lng, cluster.lat])
+          .addTo(map),
+      );
+    }
+
+    for (const camera of grouped.singles) {
       const report = reports[camera.id];
-      const title = report
-        ? `${camera.name} · Driver report: ${report.conflict ? "Conflicting check-ins" : reportStatusLabel(report.status)}`
-        : camera.name;
+      const rank = recommendedRanks[camera.id];
+      const title = [
+        rank ? `Recommendation ${rank}` : null,
+        camera.name,
+        camera.id.startsWith("sea-") ? "Not street-verified" : null,
+        report
+          ? `Driver report: ${report.conflict ? "Conflicting check-ins" : reportStatusLabel(report.status)}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
       const el = pinElement(
         cameraKind(camera.id),
         selectedCameraId === camera.id,
         title,
         report?.status,
+        rank,
       );
       el.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -667,6 +775,9 @@ export function ParkingMap({
     adjustingParked,
     onSelectCamera,
     onSelectGarage,
+    recommendedRanks,
+    clusterCameras,
+    zoomTick,
   ]);
 
   useEffect(() => {

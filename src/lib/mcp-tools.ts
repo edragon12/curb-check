@@ -15,6 +15,8 @@ import { listReports } from "@/lib/reports-store";
 import { reportStatusLabel, type CameraReportSummary } from "@/lib/reports";
 import { getSeattleCurbData } from "@/lib/seattle-curb-cache";
 import { defaultStayChoice, matchBlockZones, meterScheduleForCamera, type StayHours } from "@/lib/stay";
+import { demandStatus, recommendationHeading } from "@/lib/status";
+import { nearbyCurbCounts } from "@/lib/odds";
 import { formatWalkLabel, lookupWalkRoutes } from "@/lib/walk-time";
 
 export const PARK_ATX_FREE_CODES = ["FREE15ATX1", "FREE15ATX2"] as const;
@@ -168,7 +170,7 @@ async function loadCityCurb(cityId: CityId) {
   return cityId === "seattle" ? getSeattleCurbData() : getCurbData();
 }
 
-function nearestZone(lat: number, lng: number, zones: CurbZone[], maxMeters = 220): CurbZone | null {
+function nearestZone(lat: number, lng: number, zones: CurbZone[], maxMeters = 180): CurbZone | null {
   let best: CurbZone | null = null;
   let bestDist = maxMeters;
   for (const zone of zones) {
@@ -302,6 +304,13 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
     cameras,
     garages: city.visitorGarages,
     unverifiedCurb: !city.features.austinStayRules,
+    cityId,
+    timezone: city.timezone,
+  });
+  const heading = recommendationHeading({
+    seattleBeta: city.beta,
+    verifiedCount: ranked.verifiedBlocks.length,
+    candidateCount: ranked.blocks.length,
   });
 
   const walkRoutes = await lookupWalkRoutes(
@@ -345,6 +354,12 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
           badge: block.stay.badge,
           detail: block.stay.detail,
         },
+        demand: {
+          label: block.demand,
+          detail: block.demandDetail,
+          disclaimer: block.demandDisclaimer,
+        },
+        verifiedFit: block.verifiedFit,
         parkAtx: pay
           ? {
               zoneCode: pay.mobilePayId,
@@ -377,6 +392,8 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
 
   const lines = [
     `${city.name}${city.beta ? " Beta" : ""} curb parking near ${destination.name}.`,
+    heading.title,
+    heading.note,
     ranked.emptyReason,
     ...blocks.map((block) => {
       const walk = block.walkLabel ?? `${block.straightLineMeters} m straight-line`;
@@ -388,7 +405,7 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
       const checkIn = block.recentCheckIn
         ? ` Recent check-in: ${block.recentCheckIn.label} (${block.recentCheckIn.count} in 20 min).`
         : " No recent community check-in.";
-      return `${block.rankLabel}: ${block.blockLabel}. Camera ${block.cameraId}. ${walk}. ${rules}${checkIn} Snapshot: ${block.snapshotUrl}`;
+      return `${block.rankLabel}: ${block.blockLabel}. Camera ${block.cameraId}. ${walk}. Rule fit: ${block.stay.badge}. Demand: ${block.demand.label}. ${rules}${checkIn} Snapshot: ${block.snapshotUrl}`;
     }),
     garages.length
       ? `Backup garages: ${garages.map((garage) => `${garage.name} (${garage.meters} m, ${garage.hours})`).join("; ")}.`
@@ -401,6 +418,7 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
     beta: city.beta,
     destination,
     stayHours: stay.durationHours,
+    heading,
     curbSource: curb.source,
     curbMessage: curb.message ?? null,
     blocks,
@@ -448,6 +466,14 @@ async function getCameraStatus(args: Record<string, unknown>, origin: string): P
   const seattleZone = cityId === "seattle" ? nearestZone(camera.lat, camera.lng, curb.zones) : null;
   const seattleCamera = SEATTLE_CAMERA_BY_ID[camera.id];
   const report = reports?.cameras[camera.id] ?? null;
+  const nearby = nearbyCurbCounts(camera.lat, camera.lng, curb.spaces, curb.zones, camera.id);
+  const demand = demandStatus({
+    city: { cityId, timezone: city.timezone, austinStayRules: city.features.austinStayRules },
+    now: new Date(),
+    meteredSpaces: nearby.meteredSpaces,
+    restrictedSpaces: nearby.restrictedSpaces,
+    fromLive: nearby.fromLive,
+  });
   const visibility = city.features.auditedCameras ? ratingOf(camera.id) : "Not street-verified";
   const notes = city.features.auditedCameras
     ? notesOf(camera.id)
@@ -485,6 +511,12 @@ async function getCameraStatus(args: Record<string, unknown>, origin: string): P
         }))
       : [],
     seattleOccupancy: seattleZonePayload(seattleZone),
+    demand: {
+      label: demand.label,
+      detail: demand.detail,
+      disclaimer: demand.disclaimer,
+      confidence: demand.confidence,
+    },
     recentCheckIn: checkInSummary(report),
     history: history ? historySummary(history) : null,
     attribution: city.attribution,
@@ -498,6 +530,7 @@ async function getCameraStatus(args: Record<string, unknown>, origin: string): P
   const text = [
     `${prettyName(camera.name)} (${camera.id}) in ${city.name}${city.beta ? " Beta" : ""}.`,
     `Curb view: ${visibility}. ${notes}`,
+    `Expected demand: ${demand.label}. ${demand.disclaimer}`,
     ruleLine,
     history ? `${historyBadge(history)}. ${feedbackSummary(history)}` : "Check-in history unavailable.",
     report ? `Recent check-in: ${reportStatusLabel(report.status)}.` : "No recent community check-in.",

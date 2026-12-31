@@ -382,7 +382,7 @@ export function SnapshotViewer({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={src}
-            alt={`Full snapshot of ${cameraName}`}
+            alt={`Cached snapshot of ${cameraName}. Capture time unknown.`}
             draggable={false}
             onLoad={(event) => {
               naturalRef.current = {

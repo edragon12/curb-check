@@ -211,6 +211,7 @@ export async function getSeattleCurbData(): Promise<CurbPayload> {
 
   if (!cache.inflight) {
     cache.inflight = loadLive()
+      .catch(() => loadLive())
       .then((entry) => {
         cache.entry = entry;
         return entry;

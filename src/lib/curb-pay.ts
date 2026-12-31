@@ -73,6 +73,7 @@ export function curbPayInfo(options: {
   choice: StayChoice;
   now?: Date;
   stay?: StayVerdict;
+  timeZone?: string;
 }): CurbPayInfo {
   const now = options.now ?? new Date();
   const matched = matchBlockZones(options.cameraId, options.lat, options.lng, options.zones);
@@ -85,6 +86,7 @@ export function curbPayInfo(options: {
       zones: options.zones,
       choice: options.choice,
       now,
+      timeZone: options.timeZone,
     });
   const paidZones = matched.parkable.filter(isPaidPublicZone);
   const paid = paidZones.length > 0;
@@ -104,6 +106,7 @@ export function curbPayInfo(options: {
       zones: options.zones,
       choice: options.choice,
       now,
+      timeZone: options.timeZone,
     })
   ) {
     badge = "Restricted — check signs";

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Outfit } from "next/font/google";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -16,6 +17,16 @@ export const metadata: Metadata = {
   title: "Curb Check · Austin and Seattle street parking",
   description:
     "Find street parking with public traffic cameras, curb data, and garage fallback in Austin and Seattle Beta.",
+  applicationName: "Curb Check",
+  appleWebApp: {
+    capable: true,
+    title: "Curb Check",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: "/logo.svg",
+    apple: "/logo-512.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -41,6 +52,7 @@ export default function RootLayout({
         <meta name="twitter:card" content="summary_large_image" />
       </head>
       <body className={`${outfit.variable} ${fraunces.variable} antialiased`}>
+        <PwaRegister />
         {children}
       </body>
     </html>
