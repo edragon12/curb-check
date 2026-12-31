@@ -17,6 +17,7 @@ import { drivingDirectionsUrl, walkingDirectionsUrl } from "../src/lib/maps-pref
 import { recommendBlocks } from "../src/lib/recommend";
 import {
   curbDirectionsTarget,
+  directionsFallbackNote,
   austinSideCaveat,
   evaluateStay,
   matchBlockZones,
@@ -25,7 +26,10 @@ import {
   type StayChoice,
   type StayHours,
 } from "../src/lib/stay";
-import { occupancyFreshness, occupancySourceHealth } from "../src/lib/occupancy-freshness";
+import { occupancyFreshness, occupancySourceHealth, occupancySourceSnapshot } from "../src/lib/occupancy-freshness";
+import { garageAlternativeIsStronger, garageStayEstimate } from "../src/lib/garage-rates";
+import { SEATTLE_PAYMENT_NOTE } from "../src/lib/seattle-pay";
+import { getSeattleCurbData } from "../src/lib/seattle-curb-cache";
 import { nearbyCameraNote, occupancySummary, seattleSegmentTitle } from "../src/lib/seattle-label";
 import { evaluateSeattleStay } from "../src/lib/stay";
 import { demandStatus, recommendationHeading, unverifiedFitBadge } from "../src/lib/status";
@@ -546,6 +550,110 @@ check("walk times use realistic pace when OSRM duration looks like driving", () 
   assert.doesNotMatch(formatWalkLabel(6, 482.8, "Four Seasons Hotel Austin"), /straight-line/);
 });
 
+check("Austin sampled navigation uses canonical curb waypoints, not camera coordinates", () => {
+  const samples = [
+    { cameraId: "132", lat: 30.268494137315276, lng: -97.74539506700128, blockName: "LAVACA ST 501 WC" },
+    { cameraId: "564", lat: 30.269543121901588, lng: -97.74422836019494, blockName: "W 7TH ST 200 NC" },
+    { cameraId: "351", lat: 30.268882440282443, lng: -97.74602720214513, blockName: "W 6TH ST 300 SC" },
+  ] as const;
+  for (const sample of samples) {
+    const camera = CAMERA_BY_ID[sample.cameraId];
+    assert.ok(camera);
+    const stayResult = verdict(sample.cameraId, stay({ durationHours: 2 }));
+    const target = curbDirectionsTarget(sample.cameraId, camera.lat, camera.lng, fixture.zones, stayResult.zoneName);
+    assert.equal(target.kind, "curb");
+    assert.equal(target.blockName, sample.blockName);
+    assert.equal(target.lat, sample.lat);
+    assert.equal(target.lng, sample.lng);
+    assert.notEqual(target.lat, camera.lat);
+    assert.notEqual(target.lng, camera.lng);
+  }
+  const sanAntonio = {
+    id: "sea-skip",
+    blockName: "SAN ANTONIO ST 301 WC",
+    parkingType: "Paystation",
+    hours: "Mon-Sat: 8am-6pm",
+    timeLimit: "3 hr",
+    spaces: "4",
+    restrictions: "",
+    description: "",
+    mobilePayId: "",
+    category: "metered" as const,
+    coordinates: [[[-97.7485, 30.2667], [-97.7483, 30.26694]]] as [number, number][][],
+  };
+  const camera = CAMERA_BY_ID["1497"];
+  assert.ok(camera);
+  const target = curbDirectionsTarget("1497", camera.lat, camera.lng, [sanAntonio], "SAN ANTONIO ST 301 WC");
+  const midpoint = polylineMidpoint(sanAntonio.coordinates);
+  assert.ok(midpoint);
+  assert.equal(target.kind, "curb");
+  assert.equal(target.lat, midpoint.lat);
+  assert.equal(target.lng, midpoint.lng);
+  assert.ok(haversineMeters(camera.lat, camera.lng, target.lat, target.lng) > 8);
+  const fallback = curbDirectionsTarget("1497", camera.lat, camera.lng, [], null);
+  assert.equal(fallback.kind, "intersection");
+  assert.equal(directionsFallbackNote(fallback.kind), "Directions to nearby intersection — check the curb.");
+});
+
+check("garage estimates and stronger alternatives stay within published rates", () => {
+  const pike = SEATTLE_VISITOR_GARAGES.find((garage) => garage.id === "sea-pike-place");
+  assert.ok(pike);
+  const twoHour = garageStayEstimate(pike, stay({ durationHours: 2 }), new Date("2026-12-31T21:00:00Z"), "America/Los_Angeles");
+  assert.equal(twoHour.amount, 16);
+  const fourHour = garageStayEstimate(pike, stay({ durationHours: 4 }), new Date("2026-12-31T21:00:00Z"), "America/Los_Angeles");
+  assert.equal(fourHour.amount, 32);
+  const seaholm = VISITOR_GARAGE_BY_ID.seaholm;
+  assert.ok(seaholm);
+  assert.equal(garageStayEstimate(seaholm, stay({ durationHours: 2 }), new Date("2026-12-31T21:00:00Z")).label, "See rates");
+  assert.equal(
+    garageAlternativeIsStronger({
+      streetMeters: [1100, 1200, 1300],
+      streetVerified: [false, false, false],
+      garageMeters: 85,
+      garageCoversVisit: true,
+    }),
+    true,
+  );
+  assert.equal(
+    garageAlternativeIsStronger({
+      streetMeters: [180, 220, 300],
+      streetVerified: [true, true, true],
+      garageMeters: 500,
+      garageCoversVisit: true,
+    }),
+    false,
+  );
+  const overnight = garageVisitFit(
+    pike,
+    new Date("2026-12-31T23:30:00-08:00"),
+    new Date("2027-01-01T01:30:00-08:00"),
+    "America/Los_Angeles",
+  );
+  assert.equal(overnight.coversVisit, true);
+  const afterClose = garageVisitFit(
+    pike,
+    new Date("2027-01-01T01:30:00-08:00"),
+    new Date("2027-01-01T03:00:00-08:00"),
+    "America/Los_Angeles",
+  );
+  assert.equal(afterClose.coversVisit, false);
+});
+
+check("Seattle source health counts stale occupancy without implying vacancy", () => {
+  const snapshot = occupancySourceSnapshot(
+    [
+      { observedAt: "2026-12-30T19:59:00.000" },
+      { observedAt: "2026-12-30T19:59:00.000" },
+      { observedAt: null },
+    ],
+    { fetchedAt: "2026-12-31T20:00:00.000Z", source: "live", now: Date.parse("2026-12-31T20:00:00Z") },
+  );
+  assert.equal(snapshot.recordCount, 3);
+  assert.equal(snapshot.staleCount, 3);
+  assert.equal(snapshot.staleProportion, 1);
+  assert.equal(snapshot.newestObservedAt, "2026-12-30T19:59:00.000");
+});
+
 check("curb Directions use driving mode and the matched segment midpoint", () => {
   const cases = [
     { cameraId: "132", blockName: "LAVACA ST 501 WC" },
@@ -593,6 +701,7 @@ check("curb Directions use driving mode and the matched segment midpoint", () =>
   assert.equal(fallback.lat, camera.lat);
   assert.equal(fallback.lng, camera.lng);
   assert.equal(fallback.blockName, null);
+  assert.equal(fallback.kind, "intersection");
 
   const walkGoogle = walkingDirectionsUrl("google", camera.lat, camera.lng);
   const walkApple = walkingDirectionsUrl("apple", camera.lat, camera.lng);
@@ -1675,6 +1784,41 @@ await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSO
 
   const parsed = parseMcpBody("{");
   assert.equal(parsed.ok, false);
+});
+
+await checkAsync("Seattle responses never mention Park ATX and use SDOT payment guidance", async () => {
+  const origin = "https://curbcheck.dragoncorp.net";
+  assert.doesNotMatch(SEATTLE_PAYMENT_NOTE, /Park ATX/i);
+  assert.match(SEATTLE_PAYMENT_NOTE, /pay station/i);
+  assert.match(SEATTLE_PAYMENT_NOTE, /PayByPhone/);
+  assert.match(SEATTLE_PAYMENT_NOTE, /Mobile Payment Zone Number/);
+
+  const curb = await getSeattleCurbData();
+  const curbText = JSON.stringify(curb);
+  assert.equal(curb.paymentNote, SEATTLE_PAYMENT_NOTE);
+  assert.doesNotMatch(curbText, /Park ATX/i);
+
+  const seattleCalls = await Promise.all([
+    callMcpTool("find_curb_parking", { city: "seattle", query: "Pike Place Market", durationHours: 4 }, origin),
+    callMcpTool("get_camera_status", { cameraId: "sea-CMR-0444", city: "seattle" }, origin),
+    callMcpTool("get_parking_rules", { city: "seattle", query: "Pike Place Market" }, origin),
+    callMcpTool("list_cities", {}, origin),
+  ]);
+  for (const result of seattleCalls) {
+    assert.equal(result.isError, false);
+    const payload = JSON.stringify(result);
+    if (result.structuredContent.city === "seattle" || result.structuredContent.paymentNote) {
+      assert.doesNotMatch(payload, /Park ATX/i);
+    }
+    if (result.structuredContent.city === "seattle") {
+      assert.equal(result.structuredContent.paymentNote, SEATTLE_PAYMENT_NOTE);
+      assert.match(result.content[0]?.text ?? "", /PayByPhone/);
+    }
+  }
+  const cities = seattleCalls[3];
+  const seattleCity = (cities.structuredContent.cities as Array<{ id: string }>).find((city) => city.id === "seattle");
+  assert.ok(seattleCity);
+  assert.doesNotMatch(JSON.stringify(seattleCity), /Park ATX/i);
 });
 
 function jsonRequest(url: string, body: unknown, headers?: Record<string, string>): NextRequest {

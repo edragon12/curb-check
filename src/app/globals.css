@@ -1768,6 +1768,26 @@ h3 {
   color: var(--ink-soft);
 }
 
+.fit-results-btn {
+  position: absolute;
+  z-index: 640;
+  left: 50%;
+  top: calc(78px + var(--safe-top));
+  transform: translateX(-50%);
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fffdf9;
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: var(--shadow);
+}
+
+.rec-card.promoted {
+  border-color: #c9b7a4;
+}
+
 .snapshot-viewer-badge.unverified {
   color: #d9cfc3;
 }

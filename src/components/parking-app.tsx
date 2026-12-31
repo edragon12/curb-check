@@ -91,6 +91,7 @@ import {
   austinSideCaveat,
   curbDirectionsTarget,
   defaultStayChoice,
+  directionsFallbackNote,
   evaluateSeattleStay,
   evaluateStay,
   minutesUntilLimit,
@@ -102,10 +103,12 @@ import {
 import { readParkedSpot, writeParkedSpot, type ParkedSpot } from "@/lib/parked";
 import { feedbackSummary, historyBadge, type CameraHistory } from "@/lib/history";
 import { garageStayLabel, garageVisitFit } from "@/lib/garage-hours";
+import { garageAlternativeIsStronger, garageStayEstimate } from "@/lib/garage-rates";
 import { occupancyFreshness, occupancySourceHealth, newestObservedAt } from "@/lib/occupancy-freshness";
 import { nearbyCameraNote, seattleSegmentTitle } from "@/lib/seattle-label";
 import { snapshotAgeLabel } from "@/lib/snapshot-age";
 import { curbPayInfo, type CurbPayInfo } from "@/lib/curb-pay";
+import { SEATTLE_PAYMENT_NOTE } from "@/lib/seattle-pay";
 
 type CameraFilter = "curb" | "usable" | "all";
 type InspectTarget =
@@ -265,6 +268,9 @@ export function ParkingApp() {
     zoom?: number;
     mode?: "atLeast" | "exact";
   } | null>(null);
+  const [fitRequest, setFitRequest] = useState<{ nonce: number; points: Array<{ lat: number; lng: number }> } | null>(null);
+  const [userMovedMap, setUserMovedMap] = useState(false);
+  const lastFitKey = useRef("");
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null);
   const [snapshotState, setSnapshotState] = useState<"idle" | "loading" | "ready" | "error">(
     "idle",
@@ -485,6 +491,32 @@ export function ParkingApp() {
       })
     : null;
 
+  const resultsFitKey = useMemo(() => {
+    if (!destination || !recommendations || !(curb || curbError)) return "";
+    const pins = recommendations.blocks
+      .map((block) => `${block.rank}:${block.destLat.toFixed(5)},${block.destLng.toFixed(5)}`)
+      .join("|");
+    const garage = recommendations.backup
+      ? `${recommendations.backup.entranceLat.toFixed(5)},${recommendations.backup.entranceLng.toFixed(5)}`
+      : "";
+    return `${cityId}|${destination.lat.toFixed(5)},${destination.lng.toFixed(5)}|${stay.durationHours}|${stay.arrivalMode}|${pins}|${garage}`;
+  }, [destination, recommendations, curb, curbError, cityId, stay.durationHours, stay.arrivalMode]);
+
+  useEffect(() => {
+    if (!resultsFitKey || !destination || !recommendations) return;
+    if (resultsFitKey === lastFitKey.current) return;
+    lastFitKey.current = resultsFitKey;
+    if (userMovedMap) return;
+    const points = [
+      { lat: destination.lat, lng: destination.lng },
+      ...recommendations.blocks.map((block) => ({ lat: block.destLat, lng: block.destLng })),
+    ];
+    if (recommendations.backup) {
+      points.push({ lat: recommendations.backup.entranceLat, lng: recommendations.backup.entranceLng });
+    }
+    setFitRequest((current) => ({ nonce: (current?.nonce ?? 0) + 1, points }));
+  }, [resultsFitKey, destination, recommendations, userMovedMap]);
+
   const nearestSeattleZone = useMemo(() => {
     if (!selectedCamera || city.features.austinStayRules) return null;
     let best: CurbZone | null = null;
@@ -533,9 +565,9 @@ export function ParkingApp() {
     if (!city.features.austinStayRules) {
       if (nearestSeattleZone) {
         const mid = polylineMidpoint(nearestSeattleZone.coordinates);
-        if (mid) return { lat: mid.lat, lng: mid.lng, blockName: nearestSeattleZone.blockName };
+        if (mid) return { lat: mid.lat, lng: mid.lng, blockName: nearestSeattleZone.blockName, kind: "curb" as const };
       }
-      return { lat: selectedCamera.lat, lng: selectedCamera.lng, blockName: selectedCamera.name };
+      return { lat: selectedCamera.lat, lng: selectedCamera.lng, blockName: selectedCamera.name, kind: "intersection" as const };
     }
     return curbDirectionsTarget(
       selectedCamera.id,
@@ -1123,6 +1155,9 @@ export function ParkingApp() {
     setWalkByOrigin({});
     setCurb(null);
     setCurbError(null);
+    setUserMovedMap(false);
+    setFitRequest(null);
+    lastFitKey.current = "";
     setMapCenter({ lat: nextCity.center.lat, lng: nextCity.center.lng });
     setFlyTo({ lat: nextCity.center.lat, lng: nextCity.center.lng, zoom: nextCity.zoom, mode: "exact" });
     const nextSearch = cityUrl(nextCityId, window.location.search);
@@ -1181,6 +1216,7 @@ export function ParkingApp() {
     setInspect(null);
     setSnapshotOpen(false);
     setRecsOpen(true);
+    if (!userMovedMap) setFitRequest((current) => (current ? { ...current, nonce: current.nonce + 1 } : current));
   }
 
   function choosePlace(place: GeocodePlace) {
@@ -1193,6 +1229,7 @@ export function ParkingApp() {
     closeSelection();
     setGarageDrawer(false);
     setRecsOpen(true);
+    setUserMovedMap(false);
     setFlyTo({ lat: place.lat, lng: place.lng, zoom: 16, mode: "exact" });
   }
 
@@ -1294,6 +1331,9 @@ export function ParkingApp() {
         reports={sideAwareReports(reports, reportSides)}
         mapStyle={mapStyle}
         flyTo={flyTo}
+        fitRequest={fitRequest}
+        resultsOpen={recsVisible || detailOpen}
+        onUserPan={() => setUserMovedMap(true)}
         destination={destination}
         userLocation={userLocation}
         parkedPin={parkDraft ?? (parked ? { lat: parked.lat, lng: parked.lng } : null)}
@@ -1375,6 +1415,26 @@ export function ParkingApp() {
             : "Loading map tiles…"}
         </div>
       ) : null}
+      {userMovedMap && recommendations?.blocks.length ? (
+        <button
+          className="fit-results-btn"
+          type="button"
+          onClick={() => {
+            if (!destination || !recommendations) return;
+            const points = [
+              { lat: destination.lat, lng: destination.lng },
+              ...recommendations.blocks.map((block) => ({ lat: block.destLat, lng: block.destLng })),
+            ];
+            if (recommendations.backup) {
+              points.push({ lat: recommendations.backup.entranceLat, lng: recommendations.backup.entranceLng });
+            }
+            setUserMovedMap(false);
+            setFitRequest((current) => ({ nonce: (current?.nonce ?? 0) + 1, points }));
+          }}
+        >
+          Show all options
+        </button>
+      ) : null}
 
       {!hintDismissed && !destination ? (
         <div className="first-use-hint" role="note">
@@ -1423,7 +1483,7 @@ export function ParkingApp() {
             <div className="legend-row"><span className="pin dest legend-pin" aria-hidden="true" /> Destination</div>
             <div className="legend-row"><span className="pin garage legend-pin" aria-hidden="true" /> Public garage</div>
             {showCurbs ? <div className="legend-row"><span className="legend-line" aria-hidden="true" /> Mapped curb zone</div> : null}
-            <p className="legend-note">{cameraVisibilityNote()} Check signs and the snapshot.</p>
+            <p className="legend-note">{cameraVisibilityNote()} Directions use the mapped curb when that geometry is known. Check signs and the snapshot.</p>
           </div>
         ) : null}
       </aside>
@@ -1876,6 +1936,7 @@ export function ParkingApp() {
           <p>Restrictions: {inspect.zone.restrictions}</p>
           {inspect.zone.mobilePayId ? <p>Mobile pay ID: {inspect.zone.mobilePayId}</p> : null}
           {inspect.zone.description ? <p>{inspect.zone.description}</p> : null}
+          {city.beta ? <p>{SEATTLE_PAYMENT_NOTE}</p> : null}
           {inspect.zone.category === "metered" &&
           (!inspect.space || inspect.space.category === "metered") ? (
             <ActionRow
@@ -1922,6 +1983,7 @@ export function ParkingApp() {
               destLat={cameraDest.lat}
               destLng={cameraDest.lng}
               destBlockName={cameraDest.blockName}
+              destKind={cameraDest.kind}
               nearbyRules={nearbyRules}
               snapshotUrl={snapshotUrl}
               snapshotState={snapshotState}
@@ -1988,6 +2050,7 @@ export function ParkingApp() {
               destLat={cameraDest.lat}
               destLng={cameraDest.lng}
               destBlockName={cameraDest.blockName}
+              destKind={cameraDest.kind}
               nearbyRules={nearbyRules}
               snapshotUrl={snapshotUrl}
               snapshotState={snapshotState}
@@ -2114,11 +2177,57 @@ export function ParkingApp() {
               </button>
             </div>
             <p className="event-note">{EVENT_NOTE}</p>
+            {city.beta ? <p className="disclaimer">{SEATTLE_PAYMENT_NOTE}</p> : null}
             {!curb && !curbError ? (
               <p className="disclaimer">Loading curb rules and occupancy…</p>
             ) : null}
             {(curb || curbError) && recommendations.emptyReason && recommendations.emptyReason !== recsHeading?.note ? (
               <p className="disclaimer">{recommendations.emptyReason}</p>
+            ) : null}
+            {recommendations.backup &&
+            garageAlternativeIsStronger({
+              streetMeters: recommendations.blocks.map((block) => block.meters),
+              streetVerified: recommendations.blocks.map((block) => block.verifiedFit),
+              garageMeters: recommendations.backupMeters,
+              garageCoversVisit: garageVisitFit(
+                recommendations.backup,
+                arrivalDate(stay, new Date(nowTick), city.timezone),
+                new Date(arrivalDate(stay, new Date(nowTick), city.timezone).getTime() + stayDurationMinutes(stay, new Date(nowTick), city.timezone) * 60000),
+                city.timezone,
+              ).coversVisit,
+            }) ? (
+              <article className="rec-card backup promoted">
+                <div className="rank-label">Closer garage alternative</div>
+                <h3>{recommendations.backup.name}</h3>
+                <p className="meta">
+                  {walkOrStraightLine(
+                    recommendations.backup.entranceLat,
+                    recommendations.backup.entranceLng,
+                    recommendations.backupMeters != null ? straightLineLabel(recommendations.backupMeters) : "",
+                  )}
+                  {" · "}
+                  {garageStayEstimate(recommendations.backup, stay, new Date(nowTick), city.timezone).label}
+                </p>
+                <p className="meta">Published hours cover this visit. Space is not guaranteed.</p>
+                <div className="rec-actions">
+                  <a
+                    className="directions"
+                    href={drivingDirectionsUrl(
+                      mapsProvider,
+                      recommendations.backup.entranceLat,
+                      recommendations.backup.entranceLng,
+                      recommendations.backup.name,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Directions
+                  </a>
+                  <button className="secondary-btn" type="button" onClick={() => openVisitorGarage(recommendations.backup as VisitorGarage)}>
+                    Garage details
+                  </button>
+                </div>
+              </article>
             ) : null}
             {(curb || curbError ? recommendations.blocks : []).map((block) => {
               const pay = city.features.parkAtx
@@ -2139,19 +2248,21 @@ export function ParkingApp() {
                   ? "Seattle Beta"
                   : city.name;
               return (
-              <article className={`rec-card${block.verifiedFit ? "" : " unverified"}`} key={block.camera.id}>
-                <div className="rank-label">
-                  {block.rankLabel}
-                  {block.verifiedFit ? " · Fits published rules" : " · Unverified — check signs"}
-                </div>
+              <article
+                className={`rec-card${block.verifiedFit ? "" : " unverified"}`}
+                key={block.camera.id}
+                onClick={() => setFlyTo({ lat: block.destLat, lng: block.destLng, zoom: 17, mode: "atLeast" })}
+              >
+                <div className="rank-label">{block.rankLabel}</div>
                 <h3>{block.blockLabel}</h3>
                 <p className="meta">
-                  Parking point · {walkOrStraightLine(block.destLat, block.destLng, straightLineLabel(block.meters))}
+                  {walkOrStraightLine(block.destLat, block.destLng, straightLineLabel(block.meters))}
                 </p>
                 <p className="meta">
-                  {block.cameraNote ?? `Nearby camera: ${prettyName(block.camera.name)}`} · {district}
+                  {block.cameraNote ?? `Camera: ${prettyName(block.camera.name)}`} · {district}
                 </p>
-                {block.rankReason.startsWith("Ranked ahead") ? <p className="meta">{block.rankReason}</p> : null}
+                {directionsFallbackNote(block.destKind) ? <p className="meta">{directionsFallbackNote(block.destKind)}</p> : null}
+                {block.rankReason ? <p className="meta">{block.rankReason}</p> : null}
                 <div className="decision-row">
                   <span className={`evidence-chip stay-${block.stay.kind}`}>{block.stay.badge}</span>
                   <span className={`evidence-chip demand-${block.demand}`}>Demand: {block.demand}</span>
@@ -2188,24 +2299,33 @@ export function ParkingApp() {
                     href={drivingDirectionsUrl(mapsProvider, block.destLat, block.destLng, block.blockLabel)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
                   >
                     Directions
                   </a>
-                  <button className="secondary-btn" type="button" onClick={() => openCamera(block.camera, true)}>
+                  <button
+                    className="secondary-btn"
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openCamera(block.camera, true);
+                    }}
+                  >
                     View camera
                   </button>
                   <button
                     className="secondary-btn"
                     type="button"
-                    onClick={() =>
+                    onClick={(event) => {
+                      event.stopPropagation();
                       beginParked({
                         kind: "camera",
                         id: block.camera.id,
                         label: block.blockLabel,
                         lat: block.destLat,
                         lng: block.destLng,
-                      })
-                    }
+                      });
+                    }}
                   >
                     I parked
                   </button>
@@ -2232,6 +2352,8 @@ export function ParkingApp() {
                 </p>
                 <p className="meta">{recommendations.backup.hours}</p>
                 <p className="meta">
+                  {garageStayEstimate(recommendations.backup, stay, new Date(nowTick), city.timezone).label}
+                  {" · "}
                   {recommendations.backupHoursNote ??
                     (/unverified/i.test(recommendations.backup.hours)
                       ? "Hours unverified — check the official garage page before driving. Space is not guaranteed."
@@ -2435,7 +2557,11 @@ export function ParkingApp() {
                 Remind me 15 minutes before my planned departure
               </label>
               <p className="park-alert-note">Requires this page to remain open</p>
-              <p className="park-alert-note">Based on your planned stay—not your Park ATX meter or posted sign limit.</p>
+              <p className="park-alert-note">
+                {city.features.parkAtx
+                  ? "Based on your planned stay—not your Park ATX meter or posted sign limit."
+                  : "Based on your planned stay—not a posted sign time limit."}
+              </p>
             </div>
           ) : null}
           <div className="parked-actions">
@@ -2566,6 +2692,7 @@ export function ParkingApp() {
                   <li>Camera snapshots come from SDOT street cameras on the Traveler Information Map. WSDOT highway cameras are excluded. This app caches each image for about 4.5 minutes. Capture time is unknown.</li>
                   <li>{cityCameras.length} core-neighborhood SDOT cameras currently have a verified live JPEG snapshot.</li>
                   <li>Paid-block occupancy comes from SDOT Paid Parking snapshots. The app shows paidoccupancy / parkingspacecount with the dataset timestamp and age. That ratio is not a real-time curb count.</li>
+                  <li>{SEATTLE_PAYMENT_NOTE}</li>
                   <li>Public garage fallback uses curated entrance addresses. Garage hours stay marked unverified until checked.</li>
                   <li>Driver check-ins are community Open / Tight / Full reports for a specific curb face from the last 20 minutes.</li>
                   <li>Page views store a coarse source only: an external site hostname, a short campaign tag, direct, or old-link when the visit came through the earlier Grok Build address. Full links are not kept.</li>
@@ -2607,7 +2734,7 @@ export function ParkingApp() {
             : null
         }
         parkAtxCode={cameraPay?.mobilePayId ?? null}
-        parkAtxLabel={cameraPay?.parkAtxLabel ?? "Park ATX code: check posted sign"}
+        parkAtxLabel={cameraPay?.parkAtxLabel ?? ""}
         showParkAtx={city.features.parkAtx && Boolean(cameraPay?.paid)}
         parkAtxHref={parkAtxHref}
         onRefresh={() => setRefreshNonce((value) => value + 1)}
@@ -2628,6 +2755,7 @@ function CameraDetails({
   destLat,
   destLng,
   destBlockName,
+  destKind,
   nearbyRules,
   snapshotUrl,
   snapshotState,
@@ -2664,6 +2792,7 @@ function CameraDetails({
   destLat: number;
   destLng: number;
   destBlockName?: string | null;
+  destKind?: "curb" | "intersection";
   nearbyRules: string[];
   snapshotUrl: string | null;
   snapshotState: "idle" | "loading" | "ready" | "error";
@@ -2754,10 +2883,17 @@ function CameraDetails({
       </div>
       {destBlockName ? (
         <p className="meta">
-          Parking point: {city.beta ? seattleSegmentTitle(destBlockName) : destBlockName}. Directions go to this mapped curb.
+          Parking curb: {city.beta ? seattleSegmentTitle(destBlockName) : destBlockName}
+          {directionsFallbackNote(destKind) ? ` · ${directionsFallbackNote(destKind)}` : ""}
         </p>
+      ) : directionsFallbackNote(destKind) ? (
+        <p className="meta">{directionsFallbackNote(destKind)}</p>
       ) : null}
       {cameraSeparationNote ? <p className="meta">{cameraSeparationNote}</p> : null}
+      {city.beta ? <p className="meta">{SEATTLE_PAYMENT_NOTE}</p> : null}
+      {sideCaveat && destBlockName ? (
+        <p className="meta">Selected curb {destBlockName}. Opposite curb stays separate — check signs.</p>
+      ) : null}
 
       <div className="evidence-row">
         <span className="evidence-chip">
@@ -3061,7 +3197,7 @@ function GarageDetails({
           </button>
         </div>
         <div className="note-card">
-          <p>Availability unconfirmed. Live occupancy unconfirmed.</p>
+          <p>Space is not guaranteed. Live occupancy is unconfirmed.</p>
           <p>Entrance: {garage.entrance}</p>
           <p>Hours: {garage.hours}</p>
           {garageStayLabel(hoursFit) ? <p>{garageStayLabel(hoursFit)}</p> : null}

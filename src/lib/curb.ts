@@ -36,6 +36,15 @@ export type CurbPayload = {
   zones: CurbZone[];
   spaces: CurbSpace[];
   message?: string;
+  paymentNote?: string;
+  health?: {
+    fetchedAt: string | null;
+    newestObservedAt: string | null;
+    source: string | null;
+    recordCount: number;
+    staleCount: number;
+    staleProportion: number;
+  };
 };
 
 export const CURB_COLORS: Record<CurbCategory, string> = {

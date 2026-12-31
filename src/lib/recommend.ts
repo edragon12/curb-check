@@ -48,6 +48,7 @@ export type BlockRecommendation = {
   destLat: number;
   destLng: number;
   destBlockName: string | null;
+  destKind: "curb" | "intersection";
   occupancy: OccupancyEvidence | null;
   verifiedFit: boolean;
   cameraNote: string | null;
@@ -98,19 +99,20 @@ function stayHoursLabel(choice: StayChoice, now: Date, timeZone: string): string
 }
 
 function rankReason(
-  item: { stay: StayVerdict; meters: number },
+  item: { stay: StayVerdict; meters: number; camera: Camera },
   index: number,
-  pool: Array<{ meters: number }>,
+  pool: Array<{ meters: number; stay: StayVerdict; camera: Camera }>,
+  unverifiedCurb: boolean,
 ): string {
-  const closerLater = pool.slice(index + 1).some((other) => other.meters + 40 < item.meters);
-  if (!closerLater) {
-    return item.stay.kind === "ok"
-      ? "Fits published rules"
-      : item.stay.kind === "conflict"
-        ? "Known restriction conflict"
-        : "Rule fit unverified";
+  const closer = pool.slice(index + 1).find((other) => other.meters + 40 < item.meters);
+  if (!closer) return "";
+  if (item.stay.kind === "ok" && closer.stay.kind !== "ok") {
+    return "Ranked ahead of a closer block because this curb fits the published rules.";
   }
-  return "Ranked ahead of a closer block because of published rule fit or camera evidence.";
+  if (!unverifiedCurb && ratingOf(item.camera.id) === "Usable curb view" && ratingOf(closer.camera.id) !== "Usable curb view") {
+    return "Clearer curb camera";
+  }
+  return "Ranked ahead of a closer block.";
 }
 
 function emptyCurbReason(choice: StayChoice, now: Date, timeZone: string, conflictDetails: string[]): string {
@@ -245,10 +247,10 @@ export function recommendBlocks(options: {
               const zone = options.zones.find((item) => item.blockName === occupancy.blockName);
               const mid = zone ? polylineMidpoint(zone.coordinates) : null;
               return mid
-                ? { lat: mid.lat, lng: mid.lng, blockName: occupancy.blockName }
-                : { lat: camera.lat, lng: camera.lng, blockName: camera.name };
+                ? { lat: mid.lat, lng: mid.lng, blockName: occupancy.blockName, kind: "curb" as const }
+                : { lat: camera.lat, lng: camera.lng, blockName: camera.name, kind: "intersection" as const };
             })()
-          : { lat: camera.lat, lng: camera.lng, blockName: camera.name }
+          : { lat: camera.lat, lng: camera.lng, blockName: camera.name, kind: "intersection" as const }
         : curbDirectionsTarget(camera.id, camera.lat, camera.lng, options.zones, stay.zoneName);
       const visibilityBoost = unverifiedCurb ? 4 : ratingOf(camera.id) === "Usable curb view" ? 10 : 4;
       const meters = haversineMeters(options.origin.lat, options.origin.lng, dest.lat, dest.lng);
@@ -290,10 +292,11 @@ export function recommendBlocks(options: {
     destLat: item.dest.lat,
     destLng: item.dest.lng,
     destBlockName: item.dest.blockName,
+    destKind: item.dest.kind,
     occupancy: item.occupancy,
     verifiedFit: item.stay.kind === "ok",
     cameraNote: nearbyCameraNote(prettyCameraName(item.camera.name), item.camera, item.dest, unverifiedCurb),
-    rankReason: rankReason(item, index, pool),
+    rankReason: rankReason(item, index, pool, unverifiedCurb),
   }));
 
   const arrival = arrivalDate(options.stay, now, timezone);
@@ -310,8 +313,10 @@ export function recommendBlocks(options: {
         ? emptyCurbReason(options.stay, now, timezone, nearbyConflicts)
         : "No nearby Seattle street cameras are mapped for this destination."
       : emptyCurbReason(options.stay, now, timezone, nearbyConflicts);
-  } else if (!unverifiedCurb && verifiedBlocks.length === 0) {
-    emptyReason = "No verified matching blocks fit this stay. Nearby unverified candidates are listed — check posted signs.";
+  } else if (verifiedBlocks.length === 0) {
+    emptyReason = unverifiedCurb
+      ? "No confirmed street parking fits this stay. Nearby unverified blocks are listed as leads — check posted signs."
+      : "No verified matching blocks fit this stay. Nearby unverified candidates are listed — check posted signs.";
   }
 
   return {
