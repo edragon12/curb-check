@@ -452,20 +452,26 @@ export function ParkingMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const map = new Map({
-      container: containerRef.current,
-      style: styleFor(initialStyleRef.current),
-      center: [initialCenterRef.current.lng, initialCenterRef.current.lat],
-      zoom: initialZoomRef.current,
-      minZoom: 13,
-      maxZoom: 20,
-      attributionControl: { compact: true },
-      scrollZoom: true,
-      touchZoomRotate: true,
-      doubleClickZoom: true,
-      keyboard: true,
-      dragPan: true,
-    });
+    let map: Map;
+    try {
+      map = new Map({
+        container: containerRef.current,
+        style: styleFor(initialStyleRef.current),
+        center: [initialCenterRef.current.lng, initialCenterRef.current.lat],
+        zoom: initialZoomRef.current,
+        minZoom: 13,
+        maxZoom: 20,
+        attributionControl: { compact: true },
+        scrollZoom: true,
+        touchZoomRotate: true,
+        doubleClickZoom: true,
+        keyboard: true,
+        dragPan: true,
+      });
+    } catch {
+      callbacksRef.current.onMapStatus?.("error");
+      return;
+    }
     map.scrollZoom.enable();
     map.touchZoomRotate.enable();
     map.doubleClickZoom.enable();

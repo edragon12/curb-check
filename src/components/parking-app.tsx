@@ -1233,7 +1233,7 @@ export function ParkingApp() {
     <div
       className={`app-shell${detailOpen ? " sheet-open" : ""}${inspect ? " inspect-open" : ""}${
         garageDrawer || recsVisible ? " drawer-open" : ""
-      }${parked ? " parked-open" : ""}${parkDraft ? " park-draft-open" : ""}`}
+      }${parked ? " parked-open" : ""}${parkDraft ? " park-draft-open" : ""}${hintDismissed ? "" : " hint-open"}`}
       inert={snapshotOpen || undefined}
     >
       <ParkingMap

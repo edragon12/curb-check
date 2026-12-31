@@ -2305,6 +2305,10 @@ h3 {
   .top-chrome.searching .feedback-btn {
     display: none;
   }
+
+  .app-shell.hint-open .feedback-btn {
+    display: none;
+  }
 }
 
 @media (min-width: 900px) {
