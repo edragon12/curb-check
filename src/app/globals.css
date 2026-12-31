@@ -1129,10 +1129,6 @@ button {
   font-size: 12px;
 }
 
-.map-legend[hidden],
-.map-legend.sheet-covered {
-  display: none;
-}
 
 .decision-row {
   display: flex;

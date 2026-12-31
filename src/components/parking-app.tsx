@@ -1369,9 +1369,8 @@ export function ParkingApp() {
       ) : null}
 
       <aside
-        className={`map-legend${legendOpen ? " open" : ""}${recsVisible || detailOpen ? " sheet-covered" : ""}`}
+        className={`map-legend${legendOpen ? " open" : ""}`}
         aria-label="Map legend"
-        hidden={recsVisible || detailOpen}
       >
         <button
           className="legend-toggle"
