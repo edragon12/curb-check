@@ -5,8 +5,8 @@ export function snapshotAgeLabel(
   now: number,
   cacheAgeSec = 0,
 ): string {
-  const lag = "Capture time unknown. City feed refreshes about every 5 min and may lag up to about 10 min. This is a cached photo, not a live view.";
-  if (!fetchedAt) return `Waiting for snapshot · retrieved time unknown · ${lag}`;
+  const lag = "City feed refreshes about every 5 min and may lag up to about 10 min. This is a cached photo, not a live view.";
+  if (!fetchedAt) return `Waiting for snapshot · retrieved time unknown · capture time unknown. ${lag}`;
   const ageMs = now - new Date(fetchedAt).getTime();
   const age = Number.isFinite(ageMs) ? ageMs : cacheAgeSec * 1000;
   const stale = age > 10 * 60 * 1000 ? " Snapshot may be stale." : "";

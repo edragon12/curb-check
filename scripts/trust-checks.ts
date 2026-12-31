@@ -32,6 +32,7 @@ import {
   formatWalkLabel,
   roundCoord,
   walkCacheKey,
+  walkRouteReliable,
   walkingMinutesFromRoute,
 } from "../src/lib/walk-time";
 import { LOCAL_DESTINATIONS } from "../src/data/destinations";
@@ -262,6 +263,7 @@ check("snapshot labels never call a cached photo live", () => {
   const label = snapshotAgeLabel("2027-01-06T18:00:00.000Z", Date.parse("2027-01-06T18:02:00.000Z"));
   assert.match(label, /Retrieved/);
   assert.match(label, /Capture time unknown/);
+  assert.equal((label.match(/Capture time unknown/g) || []).length, 1);
   assert.match(label, /cached photo, not a live view/);
   assert.doesNotMatch(label, /\blive snapshot\b/i);
 });
@@ -389,6 +391,19 @@ check("straight-line labels keep the words at every distance", () => {
   assert.match(formatStraightLine(1287), /straight-line/);
   assert.doesNotMatch(formatStraightLine(1287), /\baway\b/);
   assert.doesNotMatch(formatStraightLine(320), /\bwalk/i);
+});
+
+check("unreliable walk routes fall back instead of inventing a long detour", () => {
+  const from = { lat: 47.6104741, lng: -122.3414476 };
+  const to = { lat: 47.6093968, lng: -122.3414102 };
+  assert.equal(
+    walkRouteReliable({ distanceMeters: 140, durationSeconds: 110, minutes: 2 }, from, to),
+    true,
+  );
+  assert.equal(
+    walkRouteReliable({ distanceMeters: 3610.6, durationSeconds: 2700, minutes: 45 }, from, to),
+    false,
+  );
 });
 
 check("walk times use realistic pace when OSRM duration looks like driving", () => {
