@@ -1121,9 +1121,16 @@ button {
     bottom: calc(18px + var(--safe-bottom));
   }
 
-  .app-shell.drawer-open .map-legend,
   .app-shell.sheet-open .map-legend {
     display: none;
+  }
+
+  .app-shell.drawer-open .map-legend {
+    bottom: calc(58dvh + 12px + var(--safe-bottom));
+  }
+
+  .drawer.recs-sheet {
+    max-height: min(62dvh, 560px);
   }
 }
 
@@ -2600,8 +2607,12 @@ h3 {
 
 @media (max-width: 420px) {
   .city-switch select {
-    max-width: 108px;
+    max-width: 92px;
     padding: 0 6px;
+  }
+
+  .map-topbar .search-card input {
+    min-width: 72px;
   }
 
   .filters-btn span {

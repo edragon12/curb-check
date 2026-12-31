@@ -99,7 +99,7 @@ function emptyCurbReason(choice: StayChoice, now: Date, timeZone: string, confli
   return `No nearby curb blocks fit a ${stay} stay here.`;
 }
 
-function nearestOccupancy(lat: number, lng: number, zones: CurbZone[], maxMeters = 120): OccupancyEvidence | null {
+function nearestOccupancy(lat: number, lng: number, zones: CurbZone[], maxMeters = 180): OccupancyEvidence | null {
   let best: OccupancyEvidence | null = null;
   for (const zone of zones) {
     const point = polylineMidpoint(zone.coordinates);

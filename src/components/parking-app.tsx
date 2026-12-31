@@ -481,26 +481,36 @@ export function ParkingApp() {
         bestMeters = meters;
       }
     }
-    return bestMeters <= 120 ? best : null;
+    return bestMeters <= 180 ? best : null;
   }, [selectedCamera, city.features.austinStayRules, curb]);
 
   const cameraStay = selectedCamera
     ? city.features.austinStayRules
-      ? evaluateStay({
-          cameraId: selectedCamera.id,
-          lat: selectedCamera.lat,
-          lng: selectedCamera.lng,
-          zones: curb?.zones ?? [],
-          choice: stay,
-          now: new Date(nowTick),
-          timeZone: city.timezone,
-        })
+      ? !curb && !curbError
+        ? {
+            kind: "unknown" as const,
+            badge: `${stay.durationHours}h fit unverified — check signs`,
+            detail: "Austin curb rules are still loading. Check posted signs.",
+            costLabel: null,
+            zoneName: null,
+          }
+        : evaluateStay({
+            cameraId: selectedCamera.id,
+            lat: selectedCamera.lat,
+            lng: selectedCamera.lng,
+            zones: curb?.zones ?? [],
+            choice: stay,
+            now: new Date(nowTick),
+            timeZone: city.timezone,
+          })
       : {
           kind: "unknown" as const,
           badge: `${stay.durationHours}h fit unverified — check signs`,
           detail: nearestSeattleZone
             ? `${nearestSeattleZone.restrictions}. Mapped segment ${nearestSeattleZone.blockName}. ${nearestSeattleZone.description}`
-            : "Seattle curb views are not street-verified. Check posted signs.",
+            : curb
+              ? "Seattle curb views are not street-verified. Check posted signs."
+              : "SDOT paid-occupancy overlay is still loading. Curb views are not street-verified.",
           costLabel: nearestSeattleZone ? `Time limit ${nearestSeattleZone.timeLimit}` : null,
           zoneName: nearestSeattleZone?.blockName ?? null,
         }
@@ -965,15 +975,20 @@ export function ParkingApp() {
         if (!response.ok) throw new Error("Curb overlay unavailable");
         return (await response.json()) as CurbPayload;
       })
+      .then(async (payload) => {
+        if (payload.source !== "fallback" || cityId !== "seattle") return payload;
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        const retry = await fetch(`/api/curb?city=${cityId}`);
+        if (!retry.ok) return payload;
+        return (await retry.json()) as CurbPayload;
+      })
       .then((payload) => {
         if (!cancelled) {
           setCurb(payload);
           setCurbError(
             payload.source === "fallback"
               ? payload.message ?? "Using fallback curb notes."
-              : cityId === "seattle"
-                ? payload.message ?? null
-                : null,
+              : null,
           );
         }
       })
@@ -2027,7 +2042,9 @@ export function ParkingApp() {
               </button>
             </div>
             <p className="event-note">{EVENT_NOTE}</p>
-            {recommendations.emptyReason ? <p className="disclaimer">{recommendations.emptyReason}</p> : null}
+            {recommendations.emptyReason && recommendations.emptyReason !== recsHeading?.note ? (
+              <p className="disclaimer">{recommendations.emptyReason}</p>
+            ) : null}
             {recommendations.blocks.map((block) => {
               const pay = city.features.parkAtx
                 ? curbPayInfo({

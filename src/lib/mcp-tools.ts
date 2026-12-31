@@ -170,7 +170,7 @@ async function loadCityCurb(cityId: CityId) {
   return cityId === "seattle" ? getSeattleCurbData() : getCurbData();
 }
 
-function nearestZone(lat: number, lng: number, zones: CurbZone[], maxMeters = 120): CurbZone | null {
+function nearestZone(lat: number, lng: number, zones: CurbZone[], maxMeters = 180): CurbZone | null {
   let best: CurbZone | null = null;
   let bestDist = maxMeters;
   for (const zone of zones) {
