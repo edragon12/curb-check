@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   GeoJSONSource,
+  LngLatBounds,
   Map,
   Marker,
   setWorkerUrl,
@@ -43,6 +44,9 @@ type ParkingMapProps = {
   reports: Record<string, CameraReportSummary>;
   mapStyle: MapStyle;
   flyTo: { lat: number; lng: number; zoom?: number; mode?: "atLeast" | "exact" } | null;
+  fitRequest?: { nonce: number; points: Array<{ lat: number; lng: number }> } | null;
+  resultsOpen?: boolean;
+  onUserPan?: () => void;
   initialCenter?: { lat: number; lng: number };
   initialZoom?: number;
   destination: { lat: number; lng: number; name: string } | null;
@@ -396,6 +400,9 @@ export function ParkingMap({
   reports,
   mapStyle,
   flyTo,
+  fitRequest = null,
+  resultsOpen = false,
+  onUserPan,
   initialCenter,
   initialZoom,
   destination,
@@ -438,6 +445,7 @@ export function ParkingMap({
     onCenterChange,
     onParkedPinChange,
     onMapStatus,
+    onUserPan,
   });
 
   zonesRef.current = zones;
@@ -454,6 +462,7 @@ export function ParkingMap({
     onCenterChange,
     onParkedPinChange,
     onMapStatus,
+    onUserPan,
   };
   const [zoomTick, setZoomTick] = useState(0);
 
@@ -501,6 +510,9 @@ export function ParkingMap({
     map.on("idle", markReady);
     map.on("error", () => {
       if (!map.loaded()) callbacksRef.current.onMapStatus?.("error");
+    });
+    map.on("dragstart", (event) => {
+      if (event.originalEvent) callbacksRef.current.onUserPan?.();
     });
 
     const onKeyZoom = (event: KeyboardEvent) => {
@@ -823,6 +835,23 @@ export function ParkingMap({
       essential: true,
     });
   }, [flyTo, sheetOpen]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !fitRequest?.points.length) return;
+    const bounds = fitRequest.points.reduce(
+      (next, point) => next.extend([point.lng, point.lat]),
+      new LngLatBounds([fitRequest.points[0].lng, fitRequest.points[0].lat], [fitRequest.points[0].lng, fitRequest.points[0].lat]),
+    );
+    const mobile = window.innerWidth < 900;
+    map.fitBounds(bounds, {
+      padding: mobile
+        ? { top: 112, bottom: resultsOpen || sheetOpen ? Math.round(window.innerHeight * 0.5) : 72, left: 36, right: 36 }
+        : { top: 96, bottom: 48, left: 48, right: resultsOpen || sheetOpen ? 440 : 48 },
+      maxZoom: 16,
+      duration: 700,
+    });
+  }, [fitRequest, resultsOpen, sheetOpen]);
 
   function zoomBy(delta: number) {
     const map = mapRef.current;

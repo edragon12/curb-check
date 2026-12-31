@@ -109,6 +109,36 @@ export function occupancySourceHealth(
   return { degraded: false, message: null };
 }
 
+export function occupancySourceSnapshot(
+  zones: Array<{ observedAt?: string | null }>,
+  options: { fetchedAt?: string | null; source?: string | null; now?: number } = {},
+): {
+  fetchedAt: string | null;
+  newestObservedAt: string | null;
+  source: string | null;
+  recordCount: number;
+  staleCount: number;
+  staleProportion: number;
+} {
+  const now = options.now ?? Date.now();
+  const stamps = zones.map((zone) => zone.observedAt ?? null);
+  const newest = newestObservedAt(stamps);
+  let staleCount = 0;
+  for (const stamp of stamps) {
+    const age = occupancyAgeMs(stamp, now);
+    if (age == null || age > OCCUPANCY_RECENT_MS) staleCount += 1;
+  }
+  const recordCount = zones.length;
+  return {
+    fetchedAt: options.fetchedAt ?? null,
+    newestObservedAt: newest,
+    source: options.source ?? null,
+    recordCount,
+    staleCount,
+    staleProportion: recordCount ? staleCount / recordCount : 1,
+  };
+}
+
 export function newestObservedAt(values: Array<string | null | undefined>): string | null {
   let newest: string | null = null;
   for (const value of values) {

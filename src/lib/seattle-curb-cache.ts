@@ -9,6 +9,7 @@ import {
   type SeattleOccupancy,
   type SeattleOccupancyRow,
 } from "@/lib/seattle-occupancy";
+import { occupancySourceSnapshot } from "@/lib/occupancy-freshness";
 
 const TTL_MS = 10 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 45000;
@@ -184,6 +185,11 @@ async function loadLive(): Promise<CacheEntry> {
       zones,
       spaces,
       message: `SDOT paid occupancy is a published snapshot, newest block stamp ${newest} PT. It is not a real-time curb count. Seattle curb views are not street-verified.`,
+      health: occupancySourceSnapshot(zones, {
+        fetchedAt: new Date(fetchedAt).toISOString(),
+        source: "live",
+        now: fetchedAt,
+      }),
     },
   };
 }

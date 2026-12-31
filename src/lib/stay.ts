@@ -637,17 +637,22 @@ export function curbDirectionsTarget(
   lng: number,
   zones: CurbZone[],
   preferredBlockName?: string | null,
-): { lat: number; lng: number; blockName: string | null } {
+): { lat: number; lng: number; blockName: string | null; kind: "curb" | "intersection" } {
   const matched = matchBlockZones(cameraId, lat, lng, zones);
   const pool = matched.parkable.length ? matched.parkable : matched.zones;
   const preferred = preferredBlockName
     ? pool.find((zone) => zone.blockName === preferredBlockName)
     : undefined;
   const zone = preferred ?? pool[0];
-  if (!zone) return { lat, lng, blockName: null };
+  if (!zone) return { lat, lng, blockName: null, kind: "intersection" };
   const midpoint = polylineMidpoint(zone.coordinates);
-  if (!midpoint) return { lat, lng, blockName: zone.blockName };
-  return { lat: midpoint.lat, lng: midpoint.lng, blockName: zone.blockName };
+  if (!midpoint) return { lat, lng, blockName: zone.blockName, kind: "intersection" };
+  return { lat: midpoint.lat, lng: midpoint.lng, blockName: zone.blockName, kind: "curb" };
+}
+
+export function directionsFallbackNote(kind: "curb" | "intersection" | null | undefined): string | null {
+  if (kind === "intersection") return "Directions to nearby intersection — check the curb.";
+  return null;
 }
 
 export function hasBlockingRestriction(options: {
