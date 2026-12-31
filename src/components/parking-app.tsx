@@ -477,7 +477,7 @@ export function ParkingApp() {
     return ranks;
   }, [recommendations]);
 
-  const recsHeading = recommendations
+  const recsHeading = recommendations && (curb || curbError)
     ? recommendationHeading({
         seattleBeta: city.beta,
         verifiedCount: recommendations.verifiedBlocks.length,
@@ -1005,7 +1005,7 @@ export function ParkingApp() {
         return (await response.json()) as CurbPayload;
       })
       .then(async (payload) => {
-        if (payload.source !== "fallback" || cityId !== "seattle") return payload;
+        if (payload.source !== "fallback") return payload;
         await new Promise((resolve) => window.setTimeout(resolve, 1500));
         const retry = await fetch(`/api/curb?city=${cityId}`);
         if (!retry.ok) return payload;
@@ -2114,10 +2114,13 @@ export function ParkingApp() {
               </button>
             </div>
             <p className="event-note">{EVENT_NOTE}</p>
-            {recommendations.emptyReason && recommendations.emptyReason !== recsHeading?.note ? (
+            {!curb && !curbError ? (
+              <p className="disclaimer">Loading curb rules and occupancy…</p>
+            ) : null}
+            {(curb || curbError) && recommendations.emptyReason && recommendations.emptyReason !== recsHeading?.note ? (
               <p className="disclaimer">{recommendations.emptyReason}</p>
             ) : null}
-            {recommendations.blocks.map((block) => {
+            {(curb || curbError ? recommendations.blocks : []).map((block) => {
               const pay = city.features.parkAtx
                 ? curbPayInfo({
                     cameraId: block.camera.id,
