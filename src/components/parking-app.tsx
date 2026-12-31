@@ -88,6 +88,7 @@ import { recommendBlocks } from "@/lib/recommend";
 import { formatWalkLabel, MAX_WALK_ORIGINS } from "@/lib/walk-time";
 import {
   arrivalDate,
+  austinSideCaveat,
   curbDirectionsTarget,
   defaultStayChoice,
   evaluateSeattleStay,
@@ -102,7 +103,7 @@ import { readParkedSpot, writeParkedSpot, type ParkedSpot } from "@/lib/parked";
 import { feedbackSummary, historyBadge, type CameraHistory } from "@/lib/history";
 import { garageStayLabel, garageVisitFit } from "@/lib/garage-hours";
 import { occupancyFreshness, occupancySourceHealth, newestObservedAt } from "@/lib/occupancy-freshness";
-import { seattleSegmentTitle } from "@/lib/seattle-label";
+import { nearbyCameraNote, seattleSegmentTitle } from "@/lib/seattle-label";
 import { snapshotAgeLabel } from "@/lib/snapshot-age";
 import { curbPayInfo, type CurbPayInfo } from "@/lib/curb-pay";
 
@@ -1921,6 +1922,7 @@ export function ParkingApp() {
               }
               destLat={cameraDest.lat}
               destLng={cameraDest.lng}
+              destBlockName={cameraDest.blockName}
               nearbyRules={nearbyRules}
               snapshotUrl={snapshotUrl}
               snapshotState={snapshotState}
@@ -1986,6 +1988,7 @@ export function ParkingApp() {
               }
               destLat={cameraDest.lat}
               destLng={cameraDest.lng}
+              destBlockName={cameraDest.blockName}
               nearbyRules={nearbyRules}
               snapshotUrl={snapshotUrl}
               snapshotState={snapshotState}
@@ -2146,6 +2149,7 @@ export function ParkingApp() {
                 <p className="meta">
                   {block.cameraNote ?? `Nearby camera: ${prettyName(block.camera.name)}`} · {district}
                 </p>
+                {block.rankReason.startsWith("Ranked ahead") ? <p className="meta">{block.rankReason}</p> : null}
                 <div className="decision-row">
                   <span className={`evidence-chip stay-${block.stay.kind}`}>{block.stay.badge}</span>
                   <span className={`evidence-chip demand-${block.demand}`}>Demand: {block.demand}</span>
@@ -2621,6 +2625,7 @@ function CameraDetails({
   occupancyNote,
   destLat,
   destLng,
+  destBlockName,
   nearbyRules,
   snapshotUrl,
   snapshotState,
@@ -2656,6 +2661,7 @@ function CameraDetails({
   occupancyNote?: string | null;
   destLat: number;
   destLng: number;
+  destBlockName?: string | null;
   nearbyRules: string[];
   snapshotUrl: string | null;
   snapshotState: "idle" | "loading" | "ready" | "error";
@@ -2693,6 +2699,13 @@ function CameraDetails({
     : prettyName(camera.name);
   const bothCurbs = city.features.auditedCameras && curbSideCode(camera.id) === "both";
   const coreLocation = (CORE_USABLE_CAMERA_IDS as readonly string[]).includes(camera.id);
+  const sideCaveat = austinSideCaveat(stay.detail);
+  const cameraSeparationNote = nearbyCameraNote(
+    prettyName(camera.name),
+    camera,
+    { lat: destLat, lng: destLng },
+    !city.features.auditedCameras,
+  );
   return (
     <div className="sheet-body">
       {onBackToBlocks ? (
@@ -2733,9 +2746,16 @@ function CameraDetails({
         <div className={`verdict-card stay-${stay.kind}`}>
           <div className="verdict-label">Curb rule fit</div>
           <strong>{stay.badge}</strong>
-          <p>{stay.costLabel ?? (stay.detail.match(/Verified side:[^.]+(?:Unknown side:[^.]+)?/)?.[0] ?? "Check posted signs. Temporary exceptions remain unknown.")}</p>
+          <p>{stay.costLabel ?? "Check posted signs. Temporary exceptions remain unknown."}</p>
+          {sideCaveat ? <p>{sideCaveat}</p> : null}
         </div>
       </div>
+      {destBlockName ? (
+        <p className="meta">
+          Parking point: {city.beta ? seattleSegmentTitle(destBlockName) : destBlockName}. Directions go to this mapped curb.
+        </p>
+      ) : null}
+      {cameraSeparationNote ? <p className="meta">{cameraSeparationNote}</p> : null}
 
       <div className="evidence-row">
         <span className="evidence-chip">
@@ -2790,6 +2810,18 @@ function CameraDetails({
           </div>
         ) : null}
       </div>
+      <ActionRow
+        lat={destLat}
+        lng={destLng}
+        label={destBlockName ?? prettyName(camera.name)}
+        mapsProvider={mapsProvider}
+        parkAtxHref={parkAtxHref}
+        showParkAtx={city.features.parkAtx}
+        payChip={city.features.parkAtx && pay.paid ? <ParkAtxCodeChip code={pay.mobilePayId} label={pay.parkAtxLabel} /> : null}
+      />
+      {city.features.parkAtx && pay.paid ? (
+        <p className="park-atx-tip">Tip: City of Austin offers two 15-min free Park ATX codes (FREE15ATX1, FREE15ATX2).</p>
+      ) : null}
       <div className="curb-view-rating">
         <span>Clear curb view?</span>
         <div className="curb-view-actions">
@@ -2833,18 +2865,6 @@ function CameraDetails({
         </button>
       </div>
 
-      <ActionRow
-        lat={destLat}
-        lng={destLng}
-        label={prettyName(camera.name)}
-        mapsProvider={mapsProvider}
-        parkAtxHref={parkAtxHref}
-        showParkAtx={city.features.parkAtx}
-        payChip={city.features.parkAtx && pay.paid ? <ParkAtxCodeChip code={pay.mobilePayId} label={pay.parkAtxLabel} /> : null}
-      />
-      {city.features.parkAtx && pay.paid ? (
-        <p className="park-atx-tip">Tip: City of Austin offers two 15-min free Park ATX codes (FREE15ATX1, FREE15ATX2).</p>
-      ) : null}
       <button className="parked-btn" type="button" onClick={onParked}>
         I parked here
       </button>

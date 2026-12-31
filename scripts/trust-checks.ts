@@ -17,6 +17,7 @@ import { drivingDirectionsUrl, walkingDirectionsUrl } from "../src/lib/maps-pref
 import { recommendBlocks } from "../src/lib/recommend";
 import {
   curbDirectionsTarget,
+  austinSideCaveat,
   evaluateStay,
   matchBlockZones,
   arrivalDate,
@@ -197,6 +198,13 @@ check("7th and Colorado does not claim OK while a matched curb time limit is unv
   assert.equal(result.badge, "2h fit unverified — check signs");
   assert.match(result.detail, /W 7TH ST 200 SC/);
   assert.match(result.detail, /time limit unverified/i);
+  assert.match(result.detail, /Verified side: W 7TH ST 200 NC/);
+  assert.match(result.detail, /Unknown side: W 7TH ST 200 SC/);
+  assert.doesNotMatch(result.detail, /Unknown side: W 7TH ST 200 SC; W 7TH ST 200 SC/);
+  assert.equal(
+    austinSideCaveat(result.detail),
+    "Verified side: W 7TH ST 200 NC 10 hr. Unknown side: W 7TH ST 200 SC — check signs.",
+  );
   assert.doesNotMatch(result.badge, /^OK/);
 });
 

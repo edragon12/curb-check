@@ -103,12 +103,14 @@ function rankReason(
   pool: Array<{ meters: number }>,
 ): string {
   const closerLater = pool.slice(index + 1).some((other) => other.meters + 40 < item.meters);
-  const parts = [
-    item.stay.kind === "ok" ? "Fits published rules" : item.stay.kind === "conflict" ? "Known restriction conflict" : "Rule fit unverified",
-    `${Math.round(item.meters)} m from the parking point`,
-  ];
-  if (closerLater) parts.push("ranked ahead of a closer option because of rule fit or camera evidence");
-  return parts.join(" · ");
+  if (!closerLater) {
+    return item.stay.kind === "ok"
+      ? "Fits published rules"
+      : item.stay.kind === "conflict"
+        ? "Known restriction conflict"
+        : "Rule fit unverified";
+  }
+  return "Ranked ahead of a closer block because of published rule fit or camera evidence.";
 }
 
 function emptyCurbReason(choice: StayChoice, now: Date, timeZone: string, conflictDetails: string[]): string {

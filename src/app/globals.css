@@ -2566,7 +2566,7 @@ h3 {
 .filters-layer {
   position: absolute;
   inset: 0;
-  z-index: 720;
+  z-index: 820;
   display: grid;
   place-items: end center;
   background: rgba(28, 23, 19, 0.28);

@@ -880,12 +880,16 @@ function austinSideNote(parkable: CurbZone[], unverified: CurbZone[]): string {
     return limit === "all-day" || typeof limit === "number";
   });
   if (!verified.length || !unverified.length) return "";
-  const verifiedText = verified
-    .map((zone) => `${zone.blockName} ${zone.timeLimit}`)
+  const verifiedText = [...new Set(verified.map((zone) => `${zone.blockName} ${zone.timeLimit}`))]
     .slice(0, 2)
     .join("; ");
-  const unknownText = unverified.map((zone) => zone.blockName).slice(0, 2).join("; ");
+  const unknownText = [...new Set(unverified.map((zone) => zone.blockName))].slice(0, 2).join("; ");
   return ` · Verified side: ${verifiedText}. Unknown side: ${unknownText} — check signs.`;
+}
+
+export function austinSideCaveat(detail: string): string | null {
+  const match = detail.match(/Verified side: .+?\. Unknown side: .+? — check signs\./);
+  return match?.[0] ?? null;
 }
 
 function curbFaceNote(parkable: CurbZone[], restrictions: CurbZone[], unverified: CurbZone[]): string {
