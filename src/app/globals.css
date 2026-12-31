@@ -2432,6 +2432,16 @@ h3 {
     position: relative;
   }
 
+  .filters-btn span {
+    display: none;
+  }
+
+  .filters-btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
   .feedback-btn {
     min-height: 44px;
     padding: 0 10px;
@@ -2753,9 +2763,13 @@ h3 {
   }
 
   .filters-btn span {
-    max-width: 72px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
+  }
+
+  .filters-btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
   }
 
   .feedback-btn {
