@@ -849,11 +849,18 @@ export function ParkingMap({
         const style = getComputedStyle(el);
         return style.display !== "none" && el.getBoundingClientRect().height > 0;
       });
-      const sheetHeight = sheet ? Math.ceil(sheet.getBoundingClientRect().height) : 0;
+      const sheetBox = sheet?.getBoundingClientRect();
+      const sheetHeight = sheetBox ? Math.ceil(window.innerHeight - sheetBox.top) : 0;
       if (mobile && (resultsOpen || sheetOpen) && sheetHeight === 0) return false;
+      const pinClearance = 28;
       map.fitBounds(bounds, {
         padding: mobile
-          ? { top: 112, bottom: sheetHeight > 0 ? sheetHeight : 72, left: 36, right: 36 }
+          ? {
+              top: 112 + pinClearance,
+              bottom: (sheetHeight > 0 ? sheetHeight : 72) + pinClearance,
+              left: 36 + pinClearance,
+              right: 36 + pinClearance,
+            }
           : { top: 96, bottom: 48, left: 48, right: resultsOpen || sheetOpen ? 440 : 48 },
         maxZoom: 16,
         duration: 700,
