@@ -290,7 +290,7 @@ export function recommendBlocks(options: {
     destBlockName: item.dest.blockName,
     occupancy: item.occupancy,
     verifiedFit: item.stay.kind === "ok",
-    cameraNote: nearbyCameraNote(prettyCameraName(item.camera.name), item.camera, item.dest),
+    cameraNote: nearbyCameraNote(prettyCameraName(item.camera.name), item.camera, item.dest, unverifiedCurb),
     rankReason: rankReason(item, index, pool),
   }));
 

@@ -44,7 +44,10 @@ export function nearbyCameraNote(
   cameraName: string,
   camera: { lat: number; lng: number },
   waypoint: { lat: number; lng: number },
+  viewUnverified = true,
 ): string | null {
   if (cameraSegmentSeparationMeters(camera, waypoint) < 25) return null;
-  return `Nearby camera: ${cameraName}. Its view of this recommended curb is not street-verified.`;
+  return viewUnverified
+    ? `Nearby camera: ${cameraName}. Its view of this recommended curb is not street-verified.`
+    : `Nearby camera: ${cameraName}. Directions go to the mapped curb, not the camera.`;
 }

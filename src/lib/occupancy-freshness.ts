@@ -64,7 +64,7 @@ export function occupancyFreshness(
   const historical = [
     options.ratioLabel ?? "SDOT paid occupancy unavailable",
     `observed ${stampLabel}`,
-    `${ageLabel} old`,
+    ageLabel,
     "historical paid occupancy, not current vacancy",
   ].join(" · ");
 

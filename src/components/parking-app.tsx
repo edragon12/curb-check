@@ -2146,7 +2146,6 @@ export function ParkingApp() {
                 <p className="meta">
                   {block.cameraNote ?? `Nearby camera: ${prettyName(block.camera.name)}`} · {district}
                 </p>
-                <p className="meta">{block.rankReason}</p>
                 <div className="decision-row">
                   <span className={`evidence-chip stay-${block.stay.kind}`}>{block.stay.badge}</span>
                   <span className={`evidence-chip demand-${block.demand}`}>Demand: {block.demand}</span>
@@ -2734,7 +2733,7 @@ function CameraDetails({
         <div className={`verdict-card stay-${stay.kind}`}>
           <div className="verdict-label">Curb rule fit</div>
           <strong>{stay.badge}</strong>
-          <p>{stay.costLabel ?? "Check posted signs. Temporary exceptions remain unknown."}</p>
+          <p>{stay.costLabel ?? (stay.detail.match(/Verified side:[^.]+(?:Unknown side:[^.]+)?/)?.[0] ?? "Check posted signs. Temporary exceptions remain unknown.")}</p>
         </div>
       </div>
 

@@ -372,6 +372,7 @@ check("recommendation waypoints stay separate from camera locations", () => {
   assert.match(block.blockLabel, /Western Ave/);
   assert.match(block.cameraNote ?? "", /Nearby camera: Alaskan Way & Elliott Way/);
   assert.match(block.cameraNote ?? "", /not street-verified/);
+  assert.match(block.cameraNote ?? "", /not street-verified/);
   assert.ok(
     nearbyCameraNote("Alaskan Way & Elliott Way", camera, { lat: block.destLat, lng: block.destLng }),
   );
