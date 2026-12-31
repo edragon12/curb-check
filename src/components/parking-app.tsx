@@ -108,6 +108,7 @@ import { occupancyFreshness, occupancySourceHealth, newestObservedAt } from "@/l
 import { nearbyCameraNote, seattleSegmentTitle } from "@/lib/seattle-label";
 import { snapshotAgeLabel } from "@/lib/snapshot-age";
 import { curbPayInfo, type CurbPayInfo } from "@/lib/curb-pay";
+import { SEATTLE_PAYMENT_NOTE } from "@/lib/seattle-pay";
 
 type CameraFilter = "curb" | "usable" | "all";
 type InspectTarget =
@@ -1935,6 +1936,7 @@ export function ParkingApp() {
           <p>Restrictions: {inspect.zone.restrictions}</p>
           {inspect.zone.mobilePayId ? <p>Mobile pay ID: {inspect.zone.mobilePayId}</p> : null}
           {inspect.zone.description ? <p>{inspect.zone.description}</p> : null}
+          {city.beta ? <p>{SEATTLE_PAYMENT_NOTE}</p> : null}
           {inspect.zone.category === "metered" &&
           (!inspect.space || inspect.space.category === "metered") ? (
             <ActionRow
@@ -2175,6 +2177,7 @@ export function ParkingApp() {
               </button>
             </div>
             <p className="event-note">{EVENT_NOTE}</p>
+            {city.beta ? <p className="disclaimer">{SEATTLE_PAYMENT_NOTE}</p> : null}
             {!curb && !curbError ? (
               <p className="disclaimer">Loading curb rules and occupancy…</p>
             ) : null}
@@ -2554,7 +2557,11 @@ export function ParkingApp() {
                 Remind me 15 minutes before my planned departure
               </label>
               <p className="park-alert-note">Requires this page to remain open</p>
-              <p className="park-alert-note">Based on your planned stay—not your Park ATX meter or posted sign limit.</p>
+              <p className="park-alert-note">
+                {city.features.parkAtx
+                  ? "Based on your planned stay—not your Park ATX meter or posted sign limit."
+                  : "Based on your planned stay—not a posted sign time limit."}
+              </p>
             </div>
           ) : null}
           <div className="parked-actions">
@@ -2685,6 +2692,7 @@ export function ParkingApp() {
                   <li>Camera snapshots come from SDOT street cameras on the Traveler Information Map. WSDOT highway cameras are excluded. This app caches each image for about 4.5 minutes. Capture time is unknown.</li>
                   <li>{cityCameras.length} core-neighborhood SDOT cameras currently have a verified live JPEG snapshot.</li>
                   <li>Paid-block occupancy comes from SDOT Paid Parking snapshots. The app shows paidoccupancy / parkingspacecount with the dataset timestamp and age. That ratio is not a real-time curb count.</li>
+                  <li>{SEATTLE_PAYMENT_NOTE}</li>
                   <li>Public garage fallback uses curated entrance addresses. Garage hours stay marked unverified until checked.</li>
                   <li>Driver check-ins are community Open / Tight / Full reports for a specific curb face from the last 20 minutes.</li>
                   <li>Page views store a coarse source only: an external site hostname, a short campaign tag, direct, or old-link when the visit came through the earlier Grok Build address. Full links are not kept.</li>
@@ -2726,7 +2734,7 @@ export function ParkingApp() {
             : null
         }
         parkAtxCode={cameraPay?.mobilePayId ?? null}
-        parkAtxLabel={cameraPay?.parkAtxLabel ?? "Park ATX code: check posted sign"}
+        parkAtxLabel={cameraPay?.parkAtxLabel ?? ""}
         showParkAtx={city.features.parkAtx && Boolean(cameraPay?.paid)}
         parkAtxHref={parkAtxHref}
         onRefresh={() => setRefreshNonce((value) => value + 1)}
@@ -2882,6 +2890,7 @@ function CameraDetails({
         <p className="meta">{directionsFallbackNote(destKind)}</p>
       ) : null}
       {cameraSeparationNote ? <p className="meta">{cameraSeparationNote}</p> : null}
+      {city.beta ? <p className="meta">{SEATTLE_PAYMENT_NOTE}</p> : null}
       {sideCaveat && destBlockName ? (
         <p className="meta">Selected curb {destBlockName}. Opposite curb stays separate — check signs.</p>
       ) : null}

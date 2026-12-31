@@ -28,6 +28,8 @@ import {
 } from "../src/lib/stay";
 import { occupancyFreshness, occupancySourceHealth, occupancySourceSnapshot } from "../src/lib/occupancy-freshness";
 import { garageAlternativeIsStronger, garageStayEstimate } from "../src/lib/garage-rates";
+import { SEATTLE_PAYMENT_NOTE } from "../src/lib/seattle-pay";
+import { getSeattleCurbData } from "../src/lib/seattle-curb-cache";
 import { nearbyCameraNote, occupancySummary, seattleSegmentTitle } from "../src/lib/seattle-label";
 import { evaluateSeattleStay } from "../src/lib/stay";
 import { demandStatus, recommendationHeading, unverifiedFitBadge } from "../src/lib/status";
@@ -1782,6 +1784,41 @@ await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSO
 
   const parsed = parseMcpBody("{");
   assert.equal(parsed.ok, false);
+});
+
+await checkAsync("Seattle responses never mention Park ATX and use SDOT payment guidance", async () => {
+  const origin = "https://curbcheck.dragoncorp.net";
+  assert.doesNotMatch(SEATTLE_PAYMENT_NOTE, /Park ATX/i);
+  assert.match(SEATTLE_PAYMENT_NOTE, /pay station/i);
+  assert.match(SEATTLE_PAYMENT_NOTE, /PayByPhone/);
+  assert.match(SEATTLE_PAYMENT_NOTE, /Mobile Payment Zone Number/);
+
+  const curb = await getSeattleCurbData();
+  const curbText = JSON.stringify(curb);
+  assert.equal(curb.paymentNote, SEATTLE_PAYMENT_NOTE);
+  assert.doesNotMatch(curbText, /Park ATX/i);
+
+  const seattleCalls = await Promise.all([
+    callMcpTool("find_curb_parking", { city: "seattle", query: "Pike Place Market", durationHours: 4 }, origin),
+    callMcpTool("get_camera_status", { cameraId: "sea-CMR-0444", city: "seattle" }, origin),
+    callMcpTool("get_parking_rules", { city: "seattle", query: "Pike Place Market" }, origin),
+    callMcpTool("list_cities", {}, origin),
+  ]);
+  for (const result of seattleCalls) {
+    assert.equal(result.isError, false);
+    const payload = JSON.stringify(result);
+    if (result.structuredContent.city === "seattle" || result.structuredContent.paymentNote) {
+      assert.doesNotMatch(payload, /Park ATX/i);
+    }
+    if (result.structuredContent.city === "seattle") {
+      assert.equal(result.structuredContent.paymentNote, SEATTLE_PAYMENT_NOTE);
+      assert.match(result.content[0]?.text ?? "", /PayByPhone/);
+    }
+  }
+  const cities = seattleCalls[3];
+  const seattleCity = (cities.structuredContent.cities as Array<{ id: string }>).find((city) => city.id === "seattle");
+  assert.ok(seattleCity);
+  assert.doesNotMatch(JSON.stringify(seattleCity), /Park ATX/i);
 });
 
 function jsonRequest(url: string, body: unknown, headers?: Record<string, string>): NextRequest {

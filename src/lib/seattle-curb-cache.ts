@@ -1,4 +1,5 @@
 import type { CurbPayload, CurbSpace, CurbZone } from "@/lib/curb";
+import { SEATTLE_PAYMENT_NOTE } from "@/lib/seattle-pay";
 import {
   SEATTLE_PAID_AREAS,
   curbSpacesToZones,
@@ -185,6 +186,7 @@ async function loadLive(): Promise<CacheEntry> {
       zones,
       spaces,
       message: `SDOT paid occupancy is a published snapshot, newest block stamp ${newest} PT. It is not a real-time curb count. Seattle curb views are not street-verified.`,
+      paymentNote: SEATTLE_PAYMENT_NOTE,
       health: occupancySourceSnapshot(zones, {
         fetchedAt: new Date(fetchedAt).toISOString(),
         source: "live",
@@ -202,6 +204,7 @@ function fallbackPayload(message: string): CurbPayload {
     zones: [],
     spaces: [],
     message: `${message} Seattle paid-occupancy overlay is unavailable right now.`,
+    paymentNote: SEATTLE_PAYMENT_NOTE,
   };
 }
 
@@ -211,6 +214,7 @@ export async function getSeattleCurbData(): Promise<CurbPayload> {
   if (cache.entry && now - cache.entry.fetchedAt < TTL_MS) {
     return {
       ...cache.entry.payload,
+      paymentNote: SEATTLE_PAYMENT_NOTE,
       cacheAgeSec: Math.round((now - cache.entry.fetchedAt) / 1000),
     };
   }
@@ -231,6 +235,7 @@ export async function getSeattleCurbData(): Promise<CurbPayload> {
     const entry = await cache.inflight;
     return {
       ...entry.payload,
+      paymentNote: SEATTLE_PAYMENT_NOTE,
       cacheAgeSec: Math.round((Date.now() - entry.fetchedAt) / 1000),
     };
   } catch (error) {
@@ -238,6 +243,7 @@ export async function getSeattleCurbData(): Promise<CurbPayload> {
       return {
         ...cache.entry.payload,
         source: "stale",
+        paymentNote: SEATTLE_PAYMENT_NOTE,
         cacheAgeSec: Math.round((Date.now() - cache.entry.fetchedAt) / 1000),
         message: "SDOT paid-occupancy data is delayed. Showing the last cached snapshot.",
       };

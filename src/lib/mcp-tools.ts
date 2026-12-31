@@ -16,6 +16,7 @@ import { reportStatusLabel, type CameraReportSummary } from "@/lib/reports";
 import { getSeattleCurbData } from "@/lib/seattle-curb-cache";
 import { defaultStayChoice, matchBlockZones, meterScheduleForCamera, type StayHours } from "@/lib/stay";
 import { occupancyFreshness } from "@/lib/occupancy-freshness";
+import { SEATTLE_PAYMENT_NOTE } from "@/lib/seattle-pay";
 import { demandStatus, recommendationHeading } from "@/lib/status";
 import { nearbyCurbCounts } from "@/lib/odds";
 import { formatWalkLabel, lookupWalkRoutes } from "@/lib/walk-time";
@@ -369,6 +370,7 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
               badge: pay.badge,
             }
           : null,
+        paymentNote: cityId === "seattle" ? SEATTLE_PAYMENT_NOTE : null,
         seattleOccupancy: block.occupancy
           ? {
               blockName: block.occupancy.blockName,
@@ -414,6 +416,16 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
       const walk = block.walkLabel ?? `${block.straightLineMeters} m straight-line`;
       const rules = block.parkAtx
         ? `${block.parkAtx.badge}. ${block.parkAtx.label}. Free Park ATX codes: ${PARK_ATX_FREE_CODES.join(", ")}.`
+        : cityId === "seattle"
+          ? `${SEATTLE_PAYMENT_NOTE} ${
+              block.seattleOccupancy
+                ? `${String(block.seattleOccupancy.occupancy ?? "")}. ${
+                    block.seattleOccupancy.freshness && typeof block.seattleOccupancy.freshness === "object"
+                      ? `${String((block.seattleOccupancy.freshness as { primary?: string }).primary ?? "")}. ${String((block.seattleOccupancy.freshness as { secondary?: string | null }).secondary ?? "")}`
+                      : String(block.seattleOccupancy.freshness ?? "")
+                  }`
+                : block.stay.detail
+            }`
         : block.seattleOccupancy
           ? `${String(block.seattleOccupancy.occupancy ?? "")}. ${
               block.seattleOccupancy.freshness && typeof block.seattleOccupancy.freshness === "object"
@@ -443,6 +455,7 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
     blocks,
     backupGarages: garages,
     attribution: city.attribution,
+    paymentNote: cityId === "seattle" ? SEATTLE_PAYMENT_NOTE : null,
     disclaimer:
       cityId === "seattle"
         ? "Seattle curb views are not street-verified. SDOT paid occupancy is a published snapshot, not a real-time curb count."
@@ -520,6 +533,7 @@ async function getCameraStatus(args: Record<string, unknown>, origin: string): P
           badge: pay.badge,
         }
       : null,
+    paymentNote: cityId === "seattle" ? SEATTLE_PAYMENT_NOTE : null,
     curbZones: matched
       ? matched.parkable.slice(0, 4).map((zone) => ({
           blockName: zone.blockName,
@@ -552,8 +566,10 @@ async function getCameraStatus(args: Record<string, unknown>, origin: string): P
   const ruleLine = pay
     ? `${pay.badge}. ${pay.parkAtxLabel}. Free Park ATX codes: ${PARK_ATX_FREE_CODES.join(", ")}.`
     : seattleZone
-      ? `${seattleZone.restrictions}. ${seattleZone.description}`
-      : "Curb rules unverified. Check posted signs.";
+      ? `${SEATTLE_PAYMENT_NOTE} ${seattleZone.restrictions}. ${seattleZone.description}`
+      : cityId === "seattle"
+        ? SEATTLE_PAYMENT_NOTE
+        : "Curb rules unverified. Check posted signs.";
   const text = [
     `${prettyName(camera.name)} (${camera.id}) in ${city.name}${city.beta ? " Beta" : ""}.`,
     `Curb view: ${visibility}. ${notes}`,
@@ -621,6 +637,7 @@ async function getParkingRules(args: Record<string, unknown>): Promise<McpToolRe
       : {
           beta: true,
           note: "Seattle curb views are not street-verified. SDOT paid occupancy is a published snapshot with a timestamp and age, not a real-time curb count. Paid hours are unverified; check posted signs.",
+          paymentNote: SEATTLE_PAYMENT_NOTE,
           occupancySource: curb.message ?? null,
         };
 
@@ -640,7 +657,7 @@ async function getParkingRules(args: Record<string, unknown>): Promise<McpToolRe
   const text = [
     cityId === "austin"
       ? `Austin curb rules. Downtown meters: ${meterScheduleForCamera("564").hours}. South Congress meters: ${meterScheduleForCamera("435").hours}. Free Park ATX codes: ${PARK_ATX_FREE_CODES.join(", ")}.`
-      : `Seattle Beta paid-parking notes. ${cityRules && "note" in cityRules ? cityRules.note : ""} ${curb.message ?? ""}`.trim(),
+      : `Seattle Beta paid-parking notes. ${cityRules && "note" in cityRules ? cityRules.note : ""} ${SEATTLE_PAYMENT_NOTE} ${curb.message ?? ""}`.trim(),
     focus ? `Nearby rules for ${focus.label}:` : query ? `Zones matching "${asString(args.query)}":` : "City-level rules only. Pass a query, cameraId, or coordinates for zone details.",
     ...zonePayload.map((zone) =>
       cityId === "austin"
@@ -656,6 +673,7 @@ async function getParkingRules(args: Record<string, unknown>): Promise<McpToolRe
     attribution: city.attribution,
     curbSource: curb.source,
     cityRules,
+    paymentNote: cityId === "seattle" ? SEATTLE_PAYMENT_NOTE : null,
     focus,
     zones: zonePayload,
   });
