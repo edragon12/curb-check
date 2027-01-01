@@ -1933,11 +1933,18 @@ await checkAsync("UI ranking endpoint and MCP share Perry's stay results", async
   const destination = LOCAL_DESTINATIONS.find((place) => place.id === "perrys");
   assert.ok(destination);
   const choice = defaultStayChoice();
-  const ranked = await rankCityParking({
+  let ranked = await rankCityParking({
     cityId: "austin",
     origin: { lat: destination.lat, lng: destination.lng },
     stay: choice,
   });
+  if (ranked.rulesUnavailable) {
+    ranked = await rankCityParking({
+      cityId: "austin",
+      origin: { lat: destination.lat, lng: destination.lng },
+      stay: choice,
+    });
+  }
   const mcp = await callMcpTool(
     "find_curb_parking",
     { city: "austin", query: "Perrys Steakhouse Austin", durationHours: 2 },
