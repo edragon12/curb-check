@@ -99,7 +99,7 @@ async function fetchCurbSpaces(): Promise<SeattleCurbSpaceRecord[]> {
   for (let offset = 0; offset < 12000; offset += 2000) {
     const url = new URL(CURB_SPACES_URL);
     url.searchParams.set("where", where);
-    url.searchParams.set("outFields", "ELMNTKEY,PAIDAREA,SIDE,TIME_LIMIT,SPACETYPEDESC,CATEGORY");
+    url.searchParams.set("outFields", "ELMNTKEY,BLOCKID,PAIDAREA,SIDE,TIME_LIMIT,SPACETYPEDESC,CATEGORY");
     url.searchParams.set("returnGeometry", "true");
     url.searchParams.set("outSR", "4326");
     url.searchParams.set("resultOffset", String(offset));
@@ -118,6 +118,7 @@ async function fetchCurbSpaces(): Promise<SeattleCurbSpaceRecord[]> {
         elementKey,
         paidArea: String(attrs.PAIDAREA ?? ""),
         side: String(attrs.SIDE ?? "").trim(),
+        blockId: String(attrs.BLOCKID ?? "").trim(),
         timeLimit: String(attrs.TIME_LIMIT ?? ""),
         spaceType: String(attrs.SPACETYPEDESC ?? "Paid Parking"),
         category: String(attrs.CATEGORY ?? "PAID"),
