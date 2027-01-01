@@ -314,9 +314,7 @@ export function recommendBlocks(options: {
         : "No nearby Seattle street cameras are mapped for this destination."
       : emptyCurbReason(options.stay, now, timezone, nearbyConflicts);
   } else if (verifiedBlocks.length === 0) {
-    emptyReason = unverifiedCurb
-      ? "No confirmed street parking fits this stay. Nearby unverified blocks are listed as leads — check posted signs."
-      : "No verified matching blocks fit this stay. Nearby unverified candidates are listed — check posted signs.";
+    emptyReason = null;
   }
 
   return {

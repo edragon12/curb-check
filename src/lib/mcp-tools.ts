@@ -1,6 +1,5 @@
 import { cameraCityId, getCity, isKnownCameraId, type CityId } from "@/cities";
-import { CURB_CAMERA_IDS, auditOf, notesOf, ratingOf } from "@/data/audit";
-import type { Camera } from "@/data/cameras";
+import { auditOf, notesOf, ratingOf } from "@/data/audit";
 import { SEATTLE_CAMERA_BY_ID } from "@/data/seattle-cameras";
 import { loadCameraHistory } from "@/lib/camera-history";
 import { getCurbData } from "@/lib/curb-cache";
@@ -10,14 +9,14 @@ import { geocodeCity } from "@/lib/geocode";
 import { haversineMeters, polylineMidpoint, prettyName } from "@/lib/geo";
 import { feedbackSummary, historyBadge, type CameraHistory } from "@/lib/history";
 import { searchLocalDestinations } from "@/lib/place-search";
-import { recommendBlocks } from "@/lib/recommend";
+import { rankCityParking } from "@/lib/rank-parking";
 import { listReports } from "@/lib/reports-store";
 import { reportStatusLabel, type CameraReportSummary } from "@/lib/reports";
 import { getSeattleCurbData } from "@/lib/seattle-curb-cache";
 import { defaultStayChoice, matchBlockZones, meterScheduleForCamera, type StayHours } from "@/lib/stay";
 import { occupancyFreshness } from "@/lib/occupancy-freshness";
 import { SEATTLE_PAYMENT_NOTE } from "@/lib/seattle-pay";
-import { demandStatus, recommendationHeading } from "@/lib/status";
+import { demandStatus } from "@/lib/status";
 import { nearbyCurbCounts } from "@/lib/odds";
 import { formatWalkLabel, lookupWalkRoutes } from "@/lib/walk-time";
 
@@ -292,28 +291,15 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
   const destination = await resolveDestination(cityId, args);
   if ("error" in destination) return toolError(destination.error);
 
-  const [curb, reports] = await Promise.all([loadCityCurb(cityId), listReports().catch(() => null)]);
   const stay = stayChoice(args);
-  const cameras = city.features.auditedCameras
-    ? CURB_CAMERA_IDS.map((id) => city.cameraById[id]).filter((camera): camera is Camera => Boolean(camera))
-    : city.cameras;
-  const ranked = recommendBlocks({
-    origin: { lat: destination.lat, lng: destination.lng },
-    zones: curb.zones,
-    spaces: curb.spaces,
-    reports: reports?.cameras ?? {},
-    stay,
-    cameras,
-    garages: city.visitorGarages,
-    unverifiedCurb: !city.features.austinStayRules,
+  const ranked = await rankCityParking({
     cityId,
-    timezone: city.timezone,
+    origin: { lat: destination.lat, lng: destination.lng },
+    stay,
   });
-  const heading = recommendationHeading({
-    seattleBeta: city.beta,
-    verifiedCount: ranked.verifiedBlocks.length,
-    candidateCount: ranked.blocks.length,
-  });
+  const curb = ranked.curb;
+  const reports = ranked.reports;
+  const heading = ranked.heading;
 
   const walkRoutes = await lookupWalkRoutes(
     ranked.blocks.map((block) => ({ lat: block.destLat, lng: block.destLng })),
@@ -411,7 +397,7 @@ async function findCurbParking(args: Record<string, unknown>, origin: string): P
     `${city.name}${city.beta ? " Beta" : ""} curb parking near ${destination.name}.`,
     heading.title,
     heading.note,
-    ranked.emptyReason,
+    ranked.emptyReason && ranked.emptyReason !== heading.note ? ranked.emptyReason : null,
     ...blocks.map((block) => {
       const walk = block.walkLabel ?? `${block.straightLineMeters} m straight-line`;
       const rules = block.parkAtx

@@ -23,6 +23,7 @@ import {
   matchBlockZones,
   arrivalDate,
   stayDurationMinutes,
+  defaultStayChoice,
   type StayChoice,
   type StayHours,
 } from "../src/lib/stay";
@@ -33,6 +34,8 @@ import { getSeattleCurbData } from "../src/lib/seattle-curb-cache";
 import { nearbyCameraNote, occupancySummary, seattleSegmentTitle } from "../src/lib/seattle-label";
 import { evaluateSeattleStay } from "../src/lib/stay";
 import { demandStatus, recommendationHeading, unverifiedFitBadge } from "../src/lib/status";
+import { HOLIDAY_DEMAND_DETAIL, isAustinMeterHoliday, isSeattleParkingHoliday } from "../src/lib/holidays";
+import { rankCityParking } from "../src/lib/rank-parking";
 import { snapshotAgeLabel } from "../src/lib/snapshot-age";
 import { feedbackSummary } from "../src/lib/history";
 import { curbPayInfo, matchedMobilePayId } from "../src/lib/curb-pay";
@@ -250,6 +253,47 @@ check("recommendation headings distinguish verified fits from Seattle Beta candi
     "Nearby blocks to check",
   );
   assert.equal(unverifiedFitBadge(stay({ durationHours: 2 }), NOW), "2h fit unverified — check signs");
+  const noVerified = recommendationHeading({
+    seattleBeta: false,
+    verifiedCount: 0,
+    candidateCount: 3,
+    backupMapped: true,
+  });
+  assert.equal(noVerified.note, "Start with the backup garage; nearby blocks are unverified for this stay, so check posted signs.");
+  assert.equal((noVerified.note ?? "").split(/(?<=\.)\s+/).filter(Boolean).length, 1);
+  assert.doesNotMatch(noVerified.note ?? "", /No verified matching blocks/);
+});
+
+check("Austin and Seattle holiday demand does not use weekday office-peak copy", () => {
+  const austinHoliday = new Date("2027-01-01T08:18:00-06:00");
+  assert.equal(isAustinMeterHoliday(austinHoliday), true);
+  assert.equal(isAustinMeterHoliday(new Date("2027-01-18T08:18:00-06:00")), false);
+  const austin = demandStatus({
+    city: { cityId: "austin", timezone: "America/Chicago", austinStayRules: true },
+    now: austinHoliday,
+    meteredSpaces: 20,
+    restrictedSpaces: 1,
+    fromLive: true,
+  });
+  assert.equal(austin.label, "Low");
+  assert.equal(austin.detail, HOLIDAY_DEMAND_DETAIL);
+  assert.doesNotMatch(austin.detail, /Weekday morning peak/);
+
+  const seattleHoliday = new Date("2027-01-01T08:18:00-08:00");
+  assert.equal(isSeattleParkingHoliday(seattleHoliday), true);
+  assert.equal(isSeattleParkingHoliday(new Date("2027-07-05T12:00:00-07:00")), true);
+  assert.equal(isSeattleParkingHoliday(new Date("2027-01-06T12:00:00-08:00")), false);
+  const seattle = demandStatus({
+    city: { cityId: "seattle", timezone: "America/Los_Angeles", austinStayRules: false },
+    now: seattleHoliday,
+    meteredSpaces: 9,
+    restrictedSpaces: 0,
+    fromLive: true,
+  });
+  assert.equal(seattle.label, "Unverified");
+  assert.match(seattle.detail, /Holiday: office demand likely low/);
+  assert.match(seattle.detail, /not a live curb count/);
+  assert.doesNotMatch(seattle.detail, /Weekday morning peak/);
 });
 
 check("overnight departure uses city-local time and rolls to the next day", () => {
@@ -1786,6 +1830,51 @@ await checkAsync("MCP initialize, tools/list, and list_cities stay stateless JSO
 
   const parsed = parseMcpBody("{");
   assert.equal(parsed.ok, false);
+});
+
+await checkAsync("UI ranking endpoint and MCP share Perry's stay results", async () => {
+  const origin = "https://curbcheck.dragoncorp.net";
+  const destination = LOCAL_DESTINATIONS.find((place) => place.id === "perrys");
+  assert.ok(destination);
+  const choice = defaultStayChoice();
+  const ranked = await rankCityParking({
+    cityId: "austin",
+    origin: { lat: destination.lat, lng: destination.lng },
+    stay: choice,
+  });
+  const mcp = await callMcpTool(
+    "find_curb_parking",
+    { city: "austin", query: "Perrys Steakhouse Austin", durationHours: 2 },
+    origin,
+  );
+  assert.equal(mcp.isError, false);
+  const mcpBlocks = mcp.structuredContent.blocks as Array<{
+    blockLabel: string;
+    verifiedFit: boolean;
+    stay: { badge: string };
+    demand: { detail: string };
+  }>;
+  assert.equal(
+    mcp.structuredContent.heading && (mcp.structuredContent.heading as { title: string }).title,
+    ranked.heading.title,
+  );
+  if (ranked.rulesUnavailable) {
+    assert.equal(ranked.blocks.length, 0);
+    assert.equal(mcpBlocks.length, 0);
+    assert.match(ranked.heading.title, /Curb rules unavailable/);
+    return;
+  }
+  assert.ok(ranked.curb.zones.length > 0);
+  assert.deepEqual(
+    mcpBlocks.map((block) => [block.blockLabel, block.verifiedFit, block.stay.badge]),
+    ranked.blocks.map((block) => [block.blockLabel, block.verifiedFit, block.stay.badge]),
+  );
+  if (ranked.verifiedBlocks.length === 0 && ranked.blocks.length > 0) {
+    assert.equal(ranked.emptyReason, null);
+    assert.match(ranked.heading.note ?? "", /check posted signs/);
+    const text = mcp.content[0]?.text ?? "";
+    assert.equal((text.match(/No verified/g) ?? []).length, 1);
+  }
 });
 
 await checkAsync("Seattle responses never mention Park ATX and use SDOT payment guidance", async () => {

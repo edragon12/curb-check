@@ -843,36 +843,80 @@ export function ParkingMap({
       (next, point) => next.extend([point.lng, point.lat]),
       new LngLatBounds([fitRequest.points[0].lng, fitRequest.points[0].lat], [fitRequest.points[0].lng, fitRequest.points[0].lat]),
     );
+    let frame = 0;
+    let attempts = 0;
+    const pinClearance = 28;
+
+    const panelBox = () => {
+      const panel = [...document.querySelectorAll<HTMLElement>(".recs-sheet, .details-drawer, .drawer, .sheet")].find((el) => {
+        const style = getComputedStyle(el);
+        const box = el.getBoundingClientRect();
+        return style.display !== "none" && box.width > 0 && box.height > 0;
+      });
+      return panel?.getBoundingClientRect() ?? null;
+    };
+
     const fit = () => {
       const mobile = window.innerWidth < 900;
-      const sheet = [...document.querySelectorAll<HTMLElement>(".recs-sheet, .sheet, .drawer")].find((el) => {
-        const style = getComputedStyle(el);
-        return style.display !== "none" && el.getBoundingClientRect().height > 0;
-      });
-      const sheetBox = sheet?.getBoundingClientRect();
-      const sheetHeight = sheetBox ? Math.ceil(window.innerHeight - sheetBox.top) : 0;
-      if (mobile && (resultsOpen || sheetOpen) && sheetHeight === 0) return false;
-      const pinClearance = 28;
+      const box = panelBox();
+      if ((resultsOpen || sheetOpen) && !box && attempts <= 30) return false;
+      map.resize();
+      map.stop();
+      if (mobile) {
+        const sheetHeight = box ? Math.ceil(window.innerHeight - box.top) : 0;
+        map.fitBounds(bounds, {
+          padding: {
+            top: 112 + pinClearance,
+            bottom: (sheetHeight > 0 ? sheetHeight : 72) + pinClearance,
+            left: 36 + pinClearance,
+            right: 36 + pinClearance,
+          },
+          maxZoom: 16,
+          duration: 700,
+        });
+        return true;
+      }
+      const panelWidth = box && (resultsOpen || sheetOpen) ? Math.ceil(window.innerWidth - box.left) : 48;
+      const legend = document.querySelector<HTMLElement>(".map-legend");
+      const legendBox = legend && getComputedStyle(legend).display !== "none" ? legend.getBoundingClientRect() : null;
+      const legendHeight = legendBox && legendBox.height > 0 ? Math.ceil(window.innerHeight - legendBox.top) : 48;
       map.fitBounds(bounds, {
-        padding: mobile
-          ? {
-              top: 112 + pinClearance,
-              bottom: (sheetHeight > 0 ? sheetHeight : 72) + pinClearance,
-              left: 36 + pinClearance,
-              right: 36 + pinClearance,
-            }
-          : { top: 96, bottom: 48, left: 48, right: resultsOpen || sheetOpen ? 440 : 48 },
+        padding: {
+          top: 96 + pinClearance,
+          bottom: legendHeight + pinClearance,
+          left: 48 + pinClearance,
+          right: panelWidth + pinClearance,
+        },
         maxZoom: 16,
         duration: 700,
       });
       return true;
     };
-    if (!fit()) {
-      const frame = window.requestAnimationFrame(() => {
+
+    const schedule = () => {
+      if (fit()) return;
+      if (attempts > 30) {
         fit();
+        return;
+      }
+      attempts += 1;
+      frame = window.requestAnimationFrame(schedule);
+    };
+    schedule();
+
+    const onResize = () => {
+      attempts = 0;
+      map.resize();
+      window.requestAnimationFrame(() => {
+        map.resize();
+        schedule();
       });
-      return () => window.cancelAnimationFrame(frame);
-    }
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+    };
   }, [fitRequest, resultsOpen, sheetOpen]);
 
   function zoomBy(delta: number) {
