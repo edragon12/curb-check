@@ -37,6 +37,9 @@ export type CurbPayload = {
   spaces: CurbSpace[];
   message?: string;
   paymentNote?: string;
+  partial?: boolean;
+  lastIngestAt?: string | null;
+  newestObservedAt?: string | null;
   health?: {
     fetchedAt: string | null;
     newestObservedAt: string | null;

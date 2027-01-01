@@ -272,7 +272,12 @@ export function recommendBlocks(options: {
   const qualifying = nearbyQualifying.length ? nearbyQualifying : fartherQualifying;
   const verifiedPool = unverifiedCurb ? [] : qualifying.filter((item) => item.stay.kind === "ok");
   const unverifiedPool = qualifying.filter((item) => item.stay.kind === "unknown");
-  const pool = (verifiedPool.length ? [...verifiedPool, ...unverifiedPool] : unverifiedPool).slice(0, 3);
+  const mappedPool = unverifiedCurb
+    ? (verifiedPool.length ? [...verifiedPool, ...unverifiedPool] : unverifiedPool).filter((item) => item.dest.kind === "curb")
+    : verifiedPool.length
+      ? [...verifiedPool, ...unverifiedPool]
+      : unverifiedPool;
+  const pool = mappedPool.slice(0, 3);
   const blocks = pool.map((item, index) => ({
     rank: (index + 1) as 1 | 2 | 3,
     rankLabel: RANK_LABELS[index],

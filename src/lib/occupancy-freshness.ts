@@ -46,10 +46,10 @@ export function occupancyFreshness(
 ): OccupancyFreshness {
   const now = options.now ?? Date.now();
   const ageMs = occupancyAgeMs(options.observedAt, now);
-  if (!options.observedAt || ageMs == null) {
+  if (!options.observedAt || ageMs == null || ageMs < 0) {
     return {
       status: "missing",
-      primary: "No recent occupancy observation",
+      primary: "Occupancy unknown",
       secondary: options.ratioLabel && !/unavailable|not in the latest/i.test(options.ratioLabel)
         ? `${options.ratioLabel}. Observation timestamp unavailable. Paid occupancy is not a live curb count.`
         : "SDOT paid occupancy is missing for this block. Paid occupancy is not a live curb count.",
@@ -71,7 +71,7 @@ export function occupancyFreshness(
   if (ageMs > OCCUPANCY_RECENT_MS) {
     return {
       status: "stale",
-      primary: "No recent occupancy observation",
+      primary: "Occupancy unknown",
       secondary: historical,
       ageLabel,
       stampLabel,

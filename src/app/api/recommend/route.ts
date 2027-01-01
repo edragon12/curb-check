@@ -37,11 +37,14 @@ export async function GET(request: NextRequest) {
   const departureTime = params.get("departureTime");
   if (departureTime && /^\d{2}:\d{2}$/.test(departureTime)) stay.departureTime = departureTime;
 
+  const started = Date.now();
+  const requestId = crypto.randomUUID();
   const ranked = await rankCityParking({
     cityId,
     origin: { lat, lng },
     stay,
   });
+  const rankMs = Date.now() - started;
 
   return Response.json(
     {
@@ -56,7 +59,23 @@ export async function GET(request: NextRequest) {
       emptyReason: ranked.emptyReason,
       curbSource: ranked.curbSource,
       rulesUnavailable: ranked.rulesUnavailable,
+      partial: ranked.partial,
+      queryKey: ranked.queryKey,
+      requestId,
+      rankMs,
+      curbFetchedAt: ranked.curb.fetchedAt,
+      curbCacheAgeSec: ranked.curb.cacheAgeSec,
+      newestObservedAt: ranked.curb.newestObservedAt ?? ranked.curb.health?.newestObservedAt ?? null,
+      lastIngestAt: ranked.curb.lastIngestAt ?? null,
     },
-    { headers: { "Cache-Control": "no-store" } },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Request-Id": requestId,
+        "X-Rank-Ms": String(rankMs),
+        "X-Curb-Source": ranked.curbSource,
+        "X-City": cityId,
+      },
+    },
   );
 }

@@ -848,9 +848,11 @@ export function evaluateStay(options: {
         : enforcedMinutes === 0
           ? `Free street parking on ${zone.blockName} for this arrival window. Confirm posted signs.${sideNote}${tip}${exceptionNote}`
           : `${zone.parkingType} (${limitText}) on ${zone.blockName} allows this stay.${sideNote}${tip}${exceptionNote}`,
-      costLabel: paidMeter || zone.parkingType.toLowerCase().includes("unrestricted") || enforcedMinutes === 0
-        ? "Free street parking"
-        : "No meter charge listed",
+      costLabel: holiday && paidMeter
+        ? "Metered curb — no meter fee for selected visit (holiday)"
+        : paidMeter || zone.parkingType.toLowerCase().includes("unrestricted") || enforcedMinutes === 0
+          ? "Free street parking"
+          : "No meter charge listed",
       zoneName: zone.blockName,
     };
   }

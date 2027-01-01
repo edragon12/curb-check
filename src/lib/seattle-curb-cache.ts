@@ -4,8 +4,6 @@ import {
   SEATTLE_PAID_AREAS,
   curbSpacesToZones,
   latestOccupancyByElement,
-  occupancyToSpace,
-  occupancyToZone,
   type SeattleCurbSpaceRecord,
   type SeattleOccupancy,
   type SeattleOccupancyRow,
@@ -101,7 +99,7 @@ async function fetchCurbSpaces(): Promise<SeattleCurbSpaceRecord[]> {
   for (let offset = 0; offset < 12000; offset += 2000) {
     const url = new URL(CURB_SPACES_URL);
     url.searchParams.set("where", where);
-    url.searchParams.set("outFields", "ELMNTKEY,PAIDAREA,SIDE,TIME_LIMIT,SPACETYPEDESC,CATEGORY");
+    url.searchParams.set("outFields", "ELMNTKEY,BLOCKID,PAIDAREA,SIDE,TIME_LIMIT,SPACETYPEDESC,CATEGORY");
     url.searchParams.set("returnGeometry", "true");
     url.searchParams.set("outSR", "4326");
     url.searchParams.set("resultOffset", String(offset));
@@ -120,6 +118,7 @@ async function fetchCurbSpaces(): Promise<SeattleCurbSpaceRecord[]> {
         elementKey,
         paidArea: String(attrs.PAIDAREA ?? ""),
         side: String(attrs.SIDE ?? "").trim(),
+        blockId: String(attrs.BLOCKID ?? "").trim(),
         timeLimit: String(attrs.TIME_LIMIT ?? ""),
         spaceType: String(attrs.SPACETYPEDESC ?? "Paid Parking"),
         category: String(attrs.CATEGORY ?? "PAID"),
@@ -131,20 +130,7 @@ async function fetchCurbSpaces(): Promise<SeattleCurbSpaceRecord[]> {
   return records;
 }
 
-function occupancyOnly(occupancy: SeattleOccupancy[]): { zones: CurbZone[]; spaces: CurbSpace[] } {
-  const zones: CurbZone[] = [];
-  const spaces: CurbSpace[] = [];
-  for (const row of occupancy) {
-    const zone = occupancyToZone(row);
-    if (!zone.coordinates.length) continue;
-    zones.push(zone);
-    const space = occupancyToSpace(row);
-    if (space) spaces.push(space);
-  }
-  return { zones, spaces };
-}
-
-async function loadLive(): Promise<CacheEntry> {
+async function loadOccupancy(): Promise<SeattleOccupancy[]> {
   const stamps = await latestAreaTimestamps();
   const occupancyRows = (
     await Promise.all(
@@ -154,41 +140,68 @@ async function loadLive(): Promise<CacheEntry> {
       }),
     )
   ).flat();
-  const occupancy = latestOccupancyByElement(occupancyRows);
-  if (!occupancy.length) throw new Error("SDOT paid occupancy returned no core block faces");
+  return latestOccupancyByElement(occupancyRows);
+}
+
+async function loadLive(): Promise<CacheEntry> {
+  const [geometryResult, occupancyResult] = await Promise.allSettled([fetchCurbSpaces(), loadOccupancy()]);
+  const curbSpaces = geometryResult.status === "fulfilled" ? geometryResult.value : [];
+  const occupancy = occupancyResult.status === "fulfilled" ? occupancyResult.value : [];
+  const occupancyError =
+    occupancyResult.status === "rejected"
+      ? occupancyResult.reason instanceof Error
+        ? occupancyResult.reason.message
+        : "occupancy request failed"
+      : occupancy.length
+        ? null
+        : "occupancy feed returned no core block faces";
+  if (!curbSpaces.length && !occupancy.length) {
+    const geometryError = geometryResult.status === "rejected" ? geometryResult.reason : null;
+    const occupancyError = occupancyResult.status === "rejected" ? occupancyResult.reason : null;
+    const reason = geometryError instanceof Error
+      ? geometryError.message
+      : occupancyError instanceof Error
+        ? occupancyError.message
+        : "Seattle curb data unavailable";
+    throw new Error(reason);
+  }
 
   let zones: CurbZone[] = [];
   let spaces: CurbSpace[] = [];
-  try {
-    const curbSpaces = await fetchCurbSpaces();
-    if (curbSpaces.length) {
-      const built = curbSpacesToZones(curbSpaces, new Map(occupancy.map((row) => [row.elementKey, row])));
-      zones = built.zones;
-      spaces = built.points;
-    }
-  } catch {
-    // Occupancy points still render if the curb-space geometry layer is delayed.
-  }
-  if (!zones.length) {
-    const fallback = occupancyOnly(occupancy);
-    zones = fallback.zones;
-    spaces = fallback.spaces;
+  let partial = false;
+  if (curbSpaces.length) {
+    const built = curbSpacesToZones(curbSpaces, new Map(occupancy.map((row) => [row.elementKey, row])));
+    zones = built.zones.filter((zone) => zone.coordinates.some((line) => line.length >= 2));
+    spaces = built.points;
+    partial = occupancyResult.status === "rejected" || occupancy.length === 0;
+  } else {
+    // Occupancy points are not curb-face geometry. Keep them out of ranked curb matches.
+    partial = true;
   }
 
-  const newest = occupancy.reduce((latest, row) => (row.observedAt > latest ? row.observedAt : latest), occupancy[0].observedAt);
+  const newest = occupancy.reduce<string | null>(
+    (latest, row) => (!latest || row.observedAt > latest ? row.observedAt : latest),
+    null,
+  );
   const fetchedAt = Date.now();
+  const fetchedIso = new Date(fetchedAt).toISOString();
   return {
     fetchedAt,
     payload: {
       source: "live",
-      fetchedAt: new Date(fetchedAt).toISOString(),
+      fetchedAt: fetchedIso,
       cacheAgeSec: 0,
       zones,
       spaces,
-      message: `SDOT paid occupancy is a published snapshot, newest block stamp ${newest} PT. It is not a real-time curb count. Seattle curb views are not street-verified.`,
+      partial,
+      lastIngestAt: fetchedIso,
+      newestObservedAt: newest,
+      message: newest
+        ? `SDOT paid occupancy is a published snapshot, newest block stamp ${newest} PT. It is not a real-time curb count. Seattle curb views are not street-verified.`
+        : `Seattle curb geometry loaded. Paid occupancy is unavailable (${occupancyError ?? "unknown"}), so occupancy is unknown.`,
       paymentNote: SEATTLE_PAYMENT_NOTE,
       health: occupancySourceSnapshot(zones, {
-        fetchedAt: new Date(fetchedAt).toISOString(),
+        fetchedAt: fetchedIso,
         source: "live",
         now: fetchedAt,
       }),
@@ -203,15 +216,19 @@ function fallbackPayload(message: string): CurbPayload {
     cacheAgeSec: 0,
     zones: [],
     spaces: [],
-    message: `${message} Seattle paid-occupancy overlay is unavailable right now.`,
+    message: `${message} Seattle curb geometry is unavailable right now.`,
     paymentNote: SEATTLE_PAYMENT_NOTE,
+    partial: true,
+    lastIngestAt: null,
+    newestObservedAt: null,
   };
 }
 
 export async function getSeattleCurbData(): Promise<CurbPayload> {
   const cache = store();
   const now = Date.now();
-  if (cache.entry && now - cache.entry.fetchedAt < TTL_MS) {
+  const ttl = cache.entry?.payload.partial ? 30 * 1000 : TTL_MS;
+  if (cache.entry && now - cache.entry.fetchedAt < ttl) {
     return {
       ...cache.entry.payload,
       paymentNote: SEATTLE_PAYMENT_NOTE,
@@ -245,7 +262,8 @@ export async function getSeattleCurbData(): Promise<CurbPayload> {
         source: "stale",
         paymentNote: SEATTLE_PAYMENT_NOTE,
         cacheAgeSec: Math.round((Date.now() - cache.entry.fetchedAt) / 1000),
-        message: "SDOT paid-occupancy data is delayed. Showing the last cached snapshot.",
+        message: "Seattle curb data is delayed. Showing the last cached geometry. Occupancy stays tied to its original observation time.",
+        lastIngestAt: cache.entry.payload.lastIngestAt ?? cache.entry.payload.fetchedAt,
       };
     }
     const reason = error instanceof Error ? error.message : "Seattle curb data unavailable";

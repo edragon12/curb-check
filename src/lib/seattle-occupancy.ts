@@ -46,6 +46,7 @@ export type SeattleCurbSpaceRecord = {
   elementKey: string;
   paidArea: string;
   side: string;
+  blockId: string;
   timeLimit: string;
   spaceType: string;
   category: string;
@@ -261,7 +262,7 @@ export function curbSpacesToZones(
     } else {
       zones.push({
         id: `sea-${elementKey}`,
-        blockName: `${first.paidArea || "Seattle"} paid curb · ${first.side || "side unverified"}`,
+        blockName: `${first.paidArea || "Seattle"} paid curb block ${first.blockId || elementKey} · ${first.side || "side unverified"}`,
         parkingType: first.spaceType || "Paid Parking",
         hours: "Paid hours unverified — check posted signs",
         timeLimit: timeLimitLabel(null, first.timeLimit),
