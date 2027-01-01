@@ -22,6 +22,8 @@ export type RankedParking = {
   heading: { title: string; note: string | null };
   curbSource: CurbPayload["source"];
   rulesUnavailable: boolean;
+  partial: boolean;
+  queryKey: string;
 };
 
 export async function loadCityCurb(cityId: CityId): Promise<CurbPayload> {
@@ -39,10 +41,21 @@ export async function rankCityParking(options: {
   const cameras = city.features.auditedCameras
     ? CURB_CAMERA_IDS.map((id) => city.cameraById[id]).filter((camera): camera is Camera => Boolean(camera))
     : city.cameras;
-  const rulesUnavailable = city.features.austinStayRules && curb.zones.length === 0;
+  const mappedZones = curb.zones.filter((zone) => zone.coordinates.some((line) => line.length >= 2));
+  const rulesUnavailable = curb.zones.length === 0 || mappedZones.length === 0;
+  const queryKey = [
+    options.cityId,
+    options.origin.lat.toFixed(5),
+    options.origin.lng.toFixed(5),
+    options.stay.arrivalMode,
+    options.stay.arrivalDay,
+    options.stay.arrivalTime,
+    options.stay.durationHours,
+    options.stay.departureTime ?? "",
+  ].join("|");
   const ranked = recommendBlocks({
     origin: options.origin,
-    zones: rulesUnavailable ? [] : curb.zones,
+    zones: rulesUnavailable ? [] : mappedZones,
     spaces: rulesUnavailable ? [] : curb.spaces,
     reports: reports?.cameras ?? {},
     stay: options.stay,
@@ -55,8 +68,9 @@ export async function rankCityParking(options: {
   });
 
   if (rulesUnavailable) {
-    const emptyReason =
-      "Curb rules could not be loaded, so stay fit is unverified. Check posted signs before parking on the street.";
+    const emptyReason = city.features.austinStayRules
+      ? "Curb rules could not be loaded. Check posted signs. Retry when the curb map is available."
+      : "Mapped curb segments are unavailable. Nearby intersections are not parking spots. Retry, or use the garage.";
     return {
       ...ranked,
       blocks: [],
@@ -64,11 +78,13 @@ export async function rankCityParking(options: {
       unverifiedBlocks: [],
       emptyReason,
       heading: {
-        title: "Curb rules unavailable",
+        title: city.features.austinStayRules ? "Curb rules unavailable" : "Curb map unavailable",
         note: emptyReason,
       },
       curbSource: curb.source,
       rulesUnavailable: true,
+      partial: true,
+      queryKey,
       curb,
       reports,
     };
@@ -86,6 +102,8 @@ export async function rankCityParking(options: {
     heading,
     curbSource: curb.source,
     rulesUnavailable: false,
+    partial: Boolean(curb.partial),
+    queryKey,
     curb,
     reports,
   };

@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { auditOf, CURB_CAMERA_IDS } from "../src/data/audit";
 import { CAMERA_BY_ID } from "../src/data/cameras";
+import waypointFixture from "../src/data/austin-waypoint-fixture.json";
+import { seattlePaymentNote } from "../src/lib/seattle-pay";
 import { visibleCompassSide } from "../src/lib/curb-side";
 import { VISITOR_GARAGE_BY_ID } from "../src/data/visitor-garages";
 import type { CurbSpace, CurbZone } from "../src/lib/curb";
@@ -340,7 +342,7 @@ check("stale SDOT occupancy stays historical and is not treated as current vacan
     now: Date.parse("2026-12-31T20:00:00Z"),
   });
   assert.equal(stale.status, "stale");
-  assert.equal(stale.primary, "No recent occupancy observation");
+  assert.equal(stale.primary, "Occupancy unknown");
   assert.match(stale.secondary ?? "", /0\/3/);
   assert.match(stale.secondary ?? "", /historical paid occupancy, not current vacancy/);
   assert.doesNotMatch(stale.primary, /available|open spaces/i);
@@ -435,11 +437,105 @@ check("recommendation waypoints stay separate from camera locations", () => {
   );
 });
 
+check("Austin navigation waypoints match source curb geometry", () => {
+  const zones = waypointFixture as CurbZone[];
+  const expected = [
+    { cameraId: "132", blockName: "LAVACA ST 501 WC", lat: 30.268494137315276, lng: -97.74539506700128 },
+    { cameraId: "1497", blockName: "SAN ANTONIO ST 301 WC", lat: 30.26681949127569, lng: -97.74839509200038 },
+    { cameraId: "351", blockName: "W 6TH ST 300 SC", lat: 30.268882440282443, lng: -97.74602720214513 },
+  ];
+  for (const item of expected) {
+    const camera = CAMERA_BY_ID[item.cameraId];
+    assert.ok(camera);
+    const target = curbDirectionsTarget(item.cameraId, camera.lat, camera.lng, zones, item.blockName);
+    assert.equal(target.kind, "curb");
+    assert.equal(target.blockName, item.blockName);
+    assert.ok(Math.abs(target.lat - item.lat) < 1e-9, `${item.blockName} lat`);
+    assert.ok(Math.abs(target.lng - item.lng) < 1e-9, `${item.blockName} lng`);
+    assert.notEqual(target.lat, camera.lat);
+    assert.notEqual(target.lng, camera.lng);
+  }
+  const fallback = curbDirectionsTarget("132", CAMERA_BY_ID["132"].lat, CAMERA_BY_ID["132"].lng, [], null);
+  assert.equal(fallback.kind, "intersection");
+  assert.equal(directionsFallbackNote("intersection"), "Directions to nearby intersection — check the curb.");
+});
+
+check("Seattle ranking skips intersection-only camera fallbacks", () => {
+  const camera = {
+    id: "sea-CMR-T01",
+    name: "1st Ave & Stewart",
+    lat: 47.6104741,
+    lng: -122.3414476,
+    dist: 120,
+  };
+  const result = recommendBlocks({
+    origin: { lat: 47.6093968, lng: -122.3414102 },
+    zones: [],
+    spaces: [],
+    reports: {},
+    stay: stay({ durationHours: 2 }),
+    now: new Date("2027-01-06T18:00:00Z"),
+    cameras: [camera],
+    unverifiedCurb: true,
+    cityId: "seattle",
+    timezone: "America/Los_Angeles",
+  });
+  assert.equal(result.blocks.length, 0);
+  assert.ok(result.backup);
+});
+
+check("holiday meter fee stays separate from a free-curb claim", () => {
+  const holiday = evaluateStay({
+    cameraId: "132",
+    lat: CAMERA_BY_ID["132"].lat,
+    lng: CAMERA_BY_ID["132"].lng,
+    zones: fixture.zones,
+    choice: stay({ arrivalMode: "now", durationHours: 2 }),
+    now: new Date("2027-01-01T10:00:00-06:00"),
+    timeZone: "America/Chicago",
+  });
+  assert.equal(holiday.kind, "ok", holiday.detail);
+  assert.equal(holiday.costLabel, "Metered curb — no meter fee for selected visit (holiday)");
+  assert.match(holiday.detail, /meters are not enforced on this holiday/);
+  assert.match(holiday.detail, /Time limits and posted signs/);
+  const weekday = verdict("132", stay({ durationHours: 2 }));
+  assert.notEqual(weekday.costLabel, "Metered curb — no meter fee for selected visit (holiday)");
+  const overnight = evaluateStay({
+    cameraId: "132",
+    lat: CAMERA_BY_ID["132"].lat,
+    lng: CAMERA_BY_ID["132"].lng,
+    zones: fixture.zones,
+    choice: stay({ arrivalMode: "picked", arrivalDay: "thu", arrivalTime: "23:00", durationHours: 2 }),
+    now: new Date("2026-12-31T12:00:00-06:00"),
+    timeZone: "America/Chicago",
+  });
+  assert.notEqual(overnight.costLabel, "Metered curb — no meter fee for selected visit (holiday)");
+});
+
+check("Seattle payment guidance stays compact and hides on fee-exempt holidays", () => {
+  assert.equal(seattlePaymentNote({ feeExempt: true, zoneKnown: true }), null);
+  assert.equal(seattlePaymentNote({ feeExempt: false, zoneKnown: false }), "Check posted signs / payment app.");
+  assert.match(seattlePaymentNote({ feeExempt: false, zoneKnown: true }) ?? "", /PayByPhone/);
+  assert.doesNotMatch(seattlePaymentNote({ feeExempt: false, zoneKnown: true }) ?? "", /Park ATX/);
+});
+
+check("future or missing occupancy stays unknown", () => {
+  const future = occupancyFreshness({
+    observedAt: "2027-01-02T12:00:00.000",
+    ratioLabel: "SDOT paid occupancy 1/4 (25%)",
+    now: Date.parse("2027-01-01T20:00:00Z"),
+  });
+  assert.equal(future.status, "missing");
+  assert.equal(future.primary, "Occupancy unknown");
+  const missing = occupancyFreshness({ observedAt: null, now: Date.parse("2027-01-01T20:00:00Z") });
+  assert.equal(missing.primary, "Occupancy unknown");
+});
+
 check("snapshot labels never call a cached photo live", () => {
   const label = snapshotAgeLabel("2027-01-06T18:00:00.000Z", Date.parse("2027-01-06T18:02:00.000Z"));
   assert.match(label, /Retrieved/);
-  assert.match(label, /Capture time unknown/);
-  assert.equal((label.match(/Capture time unknown/g) || []).length, 1);
+  assert.match(label, /Capture time unavailable/);
+  assert.equal((label.match(/Capture time unavailable/g) || []).length, 1);
   assert.match(label, /cached photo, not a live view/);
   assert.doesNotMatch(label, /\blive snapshot\b/i);
 });

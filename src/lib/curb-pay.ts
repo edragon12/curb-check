@@ -39,6 +39,7 @@ function timeLimitUnlisted(limit: string): boolean {
 
 function rateLabelFromStay(stay: StayVerdict): string | null {
   if (stay.costLabel === "Free street parking") return "Free right now";
+  if (stay.costLabel?.includes("no meter fee")) return "No meter fee (holiday)";
   const cost = stay.costLabel?.match(/\$[\d.]+/);
   if (cost) return `Metered · ${cost[0]} est.`;
   const detailCost = stay.detail.match(/Metered \(\$([\d.]+) est/);

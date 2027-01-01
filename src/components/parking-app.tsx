@@ -109,7 +109,8 @@ import { occupancyFreshness, occupancySourceHealth, newestObservedAt } from "@/l
 import { nearbyCameraNote, seattleSegmentTitle } from "@/lib/seattle-label";
 import { snapshotAgeLabel } from "@/lib/snapshot-age";
 import { curbPayInfo, type CurbPayInfo } from "@/lib/curb-pay";
-import { SEATTLE_PAYMENT_NOTE } from "@/lib/seattle-pay";
+import { SEATTLE_PAYMENT_NOTE, seattlePaymentNote } from "@/lib/seattle-pay";
+import { isSeattleParkingHoliday } from "@/lib/holidays";
 
 type CameraFilter = "curb" | "usable" | "all";
 type InspectTarget =
@@ -272,7 +273,11 @@ export function ParkingApp() {
     backupTitle: string | null;
     emptyReason: string | null;
     rulesUnavailable: boolean;
+    partial?: boolean;
+    queryKey?: string;
   } | null>(null);
+  const [rankRetry, setRankRetry] = useState(0);
+  const [rankError, setRankError] = useState<string | null>(null);
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>(() => {
     const start = typeof window === "undefined" ? getCity("austin") : getCity(cityFromSearch(window.location.search));
     return { lat: start.center.lat, lng: start.center.lng };
@@ -463,6 +468,7 @@ export function ParkingApp() {
     if (!anchor) return null;
     if (serverRank?.key === rankKey) return serverRank;
     if (!curb?.zones.length) return null;
+    if (cityId === "seattle" && (curb.source === "fallback" || curb.partial && !curb.zones.length)) return null;
     return recommendBlocks({
       origin: anchor,
       zones: curb.zones,
@@ -1121,21 +1127,26 @@ export function ParkingApp() {
       durationHours: String(stay.durationHours),
     });
     if (stay.departureTime) params.set("departureTime", stay.departureTime);
+    setRankError(null);
     fetch(`/api/recommend?${params.toString()}`, {
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]),
     })
       .then(async (response) => {
         if (!response.ok) throw new Error("Ranking unavailable");
         return (await response.json()) as Omit<NonNullable<typeof serverRank>, "key">;
       })
       .then((payload) => {
-        if (!controller.signal.aborted) setServerRank({ ...payload, key: rankKey });
+        if (controller.signal.aborted) return;
+        setServerRank({ ...payload, key: rankKey });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setServerRank(null);
+        if (!controller.signal.aborted) {
+          setServerRank(null);
+          setRankError("Curb results did not load. Retry this search.");
+        }
       });
     return () => controller.abort();
-  }, [anchor, rankKey, cityId, stay]);
+  }, [anchor, rankKey, cityId, stay, rankRetry]);
 
   useEffect(() => {
     if (!selectedCameraId) {
@@ -2006,7 +2017,9 @@ export function ParkingApp() {
           <p>Restrictions: {inspect.zone.restrictions}</p>
           {inspect.zone.mobilePayId ? <p>Mobile pay ID: {inspect.zone.mobilePayId}</p> : null}
           {inspect.zone.description ? <p>{inspect.zone.description}</p> : null}
-          {city.beta ? <p>{SEATTLE_PAYMENT_NOTE}</p> : null}
+          {city.beta && !isSeattleParkingHoliday(new Date(nowTick), city.timezone) ? (
+            <p>{seattlePaymentNote({ feeExempt: false, zoneKnown: Boolean(inspect.zone.blockName) })}</p>
+          ) : null}
           {inspect.zone.category === "metered" &&
           (!inspect.space || inspect.space.category === "metered") ? (
             <ActionRow
@@ -2257,9 +2270,37 @@ export function ParkingApp() {
             (recommendations.blocks.length > 0 || serverRank?.rulesUnavailable) ? null : (
               <p className="event-note">{EVENT_NOTE}</p>
             )}
-            {city.beta ? <p className="disclaimer">{SEATTLE_PAYMENT_NOTE}</p> : null}
-            {!recommendations ? (
-              <p className="disclaimer">Loading curb rules and occupancy…</p>
+            <div className="sr-only" aria-live="polite">
+              {!recommendations && !rankError ? "Loading curb results." : ""}
+              {rankError ?? ""}
+              {serverRank?.rulesUnavailable ? "Curb map unavailable." : ""}
+            </div>
+            {!recommendations && !rankError ? (
+              <p className="disclaimer" role="status">Loading curb rules and occupancy…</p>
+            ) : null}
+            {!recommendations && sortedVisitorGarages[0] ? (
+              <article className="rec-card backup promoted">
+                <div className="rank-label">Backup garage</div>
+                <h3>{sortedVisitorGarages[0].garage.name}</h3>
+                <p className="meta">{sortedVisitorGarages[0].garage.hours}</p>
+                <p className="meta">Published hours only. Space is not guaranteed.</p>
+              </article>
+            ) : null}
+            {rankError ? (
+              <p className="disclaimer" role="alert">
+                {rankError}{" "}
+                <button className="secondary-btn" type="button" onClick={() => setRankRetry((value) => value + 1)}>
+                  Retry
+                </button>
+              </p>
+            ) : null}
+            {serverRank?.key === rankKey && serverRank.rulesUnavailable ? (
+              <p className="disclaimer" role="status">
+                {serverRank.emptyReason}{" "}
+                <button className="secondary-btn" type="button" onClick={() => setRankRetry((value) => value + 1)}>
+                  Retry
+                </button>
+              </p>
             ) : null}
             {recommendations?.emptyReason && recommendations.emptyReason !== recsHeading?.note ? (
               <p className="disclaimer">{recommendations.emptyReason}</p>
@@ -3007,7 +3048,15 @@ function CameraDetails({
         <p className="meta">{directionsFallbackNote(destKind)}</p>
       ) : null}
       {cameraSeparationNote ? <p className="meta">{cameraSeparationNote}</p> : null}
-      {city.beta ? <p className="meta">{SEATTLE_PAYMENT_NOTE}</p> : null}
+      {city.beta
+        ? (() => {
+            const note = seattlePaymentNote({
+              feeExempt: isSeattleParkingHoliday(new Date(nowTick), city.timezone),
+              zoneKnown: Boolean(destBlockName),
+            });
+            return note ? <p className="meta">{note}</p> : null;
+          })()
+        : null}
       {sideCaveat && destBlockName ? (
         <p className="meta">Selected curb {destBlockName}. Opposite curb stays separate — check signs.</p>
       ) : null}
@@ -3038,7 +3087,7 @@ function CameraDetails({
           >
             {/* Blob URLs from the cached snapshot proxy are not compatible with next/image. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={snapshotUrl} alt={`Cached snapshot from camera ${camera.id} at ${prettyName(camera.name)}. Capture time unknown.`} />
+            <img src={snapshotUrl} alt={`Cached snapshot from camera ${camera.id} at ${prettyName(camera.name)}. Capture time unavailable.`} />
             <span className="snapshot-zoom-hint">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -3055,8 +3104,8 @@ function CameraDetails({
           <div className="snapshot-fallback">
             <p>
               {feedOk
-                ? "This camera snapshot is delayed, missing, or failed. Capture time is unknown."
-                : "Feed unavailable. Capture time is unknown."}
+                ? "This camera snapshot is delayed, missing, or failed. Capture time unavailable."
+                : "Feed unavailable. Capture time unavailable."}
             </p>
             <button className="secondary-btn" type="button" onClick={onRefresh}>
               Retry snapshot
