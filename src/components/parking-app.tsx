@@ -85,7 +85,7 @@ import {
   recommendationHeading,
 } from "@/lib/status";
 import { blockDescription, curbReportLabel, curbSideCode } from "@/lib/curb-side";
-import { recommendBlocks } from "@/lib/recommend";
+import { recommendBlocks, type BlockRecommendation } from "@/lib/recommend";
 import { formatWalkLabel, MAX_WALK_ORIGINS } from "@/lib/walk-time";
 import {
   arrivalDate,
@@ -260,6 +260,19 @@ export function ParkingApp() {
   const [inspect, setInspect] = useState<InspectTarget>(null);
   const [curb, setCurb] = useState<CurbPayload | null>(null);
   const [curbError, setCurbError] = useState<string | null>(null);
+  const [serverRank, setServerRank] = useState<{
+    key: string;
+    heading: { title: string; note: string | null };
+    blocks: BlockRecommendation[];
+    verifiedBlocks: BlockRecommendation[];
+    unverifiedBlocks: BlockRecommendation[];
+    backup: VisitorGarage | null;
+    backupMeters: number | null;
+    backupHoursNote: string | null;
+    backupTitle: string | null;
+    emptyReason: string | null;
+    rulesUnavailable: boolean;
+  } | null>(null);
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>(() => {
     const start = typeof window === "undefined" ? getCity("austin") : getCity(cityFromSearch(window.location.search));
     return { lat: start.center.lat, lng: start.center.lng };
@@ -432,12 +445,28 @@ export function ParkingApp() {
       .sort((a, b) => a.meters - b.meters);
   }, [anchor, mapCenter]);
 
+  const rankKey = anchor
+    ? [
+        cityId,
+        anchor.lat.toFixed(5),
+        anchor.lng.toFixed(5),
+        stay.arrivalMode,
+        stay.arrivalDay,
+        stay.arrivalTime,
+        stay.durationHours,
+        stay.departureTime ?? "",
+        Math.floor(nowTick / 30000),
+      ].join("|")
+    : "";
+
   const recommendations = useMemo(() => {
     if (!anchor) return null;
+    if (serverRank?.key === rankKey) return serverRank;
+    if (!curb?.zones.length) return null;
     return recommendBlocks({
       origin: anchor,
-      zones: curb?.zones ?? [],
-      spaces: curb?.spaces ?? [],
+      zones: curb.zones,
+      spaces: curb.spaces,
       reports: sideAwareReports(reports, reportSides),
       stay,
       now: new Date(nowTick),
@@ -447,7 +476,7 @@ export function ParkingApp() {
       cityId,
       timezone: city.timezone,
     });
-  }, [anchor, curb, reports, reportSides, stay, nowTick, city, cityCameras, visitorGarages, cityId]);
+  }, [anchor, curb, reports, reportSides, stay, nowTick, city, cityCameras, visitorGarages, cityId, serverRank, rankKey]);
 
   const cameraDemand = selectedCamera
     ? demandStatus({
@@ -485,16 +514,19 @@ export function ParkingApp() {
     return ranks;
   }, [recommendations]);
 
-  const recsHeading = recommendations && (curb || curbError)
-    ? recommendationHeading({
-        seattleBeta: city.beta,
-        verifiedCount: recommendations.verifiedBlocks.length,
-        candidateCount: recommendations.blocks.length,
-      })
+  const recsHeading = recommendations
+    ? serverRank?.key === rankKey
+      ? serverRank.heading
+      : recommendationHeading({
+          seattleBeta: city.beta,
+          verifiedCount: recommendations.verifiedBlocks.length,
+          candidateCount: recommendations.blocks.length,
+          backupMapped: Boolean(recommendations.backup),
+        })
     : null;
 
   const resultsFitKey = useMemo(() => {
-    if (!destination || !recommendations || !(curb || curbError)) return "";
+    if (!destination || !recommendations) return "";
     const pins = recommendations.blocks
       .map((block) => `${block.rank}:${block.destLat.toFixed(5)},${block.destLng.toFixed(5)}`)
       .join("|");
@@ -502,7 +534,7 @@ export function ParkingApp() {
       ? `${recommendations.backup.entranceLat.toFixed(5)},${recommendations.backup.entranceLng.toFixed(5)}`
       : "";
     return `${cityId}|${destination.lat.toFixed(5)},${destination.lng.toFixed(5)}|${stay.durationHours}|${stay.arrivalMode}|${pins}|${garage}`;
-  }, [destination, recommendations, curb, curbError, cityId, stay.durationHours, stay.arrivalMode]);
+  }, [destination, recommendations, cityId, stay.durationHours, stay.arrivalMode]);
 
   useEffect(() => {
     if (!resultsFitKey || !destination || !recommendations) return;
@@ -1074,6 +1106,38 @@ export function ParkingApp() {
   }, [cityId]);
 
   useEffect(() => {
+    if (!anchor || !rankKey) {
+      setServerRank(null);
+      return;
+    }
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      city: cityId,
+      lat: String(anchor.lat),
+      lng: String(anchor.lng),
+      arrivalMode: stay.arrivalMode,
+      arrivalDay: stay.arrivalDay,
+      arrivalTime: stay.arrivalTime,
+      durationHours: String(stay.durationHours),
+    });
+    if (stay.departureTime) params.set("departureTime", stay.departureTime);
+    fetch(`/api/recommend?${params.toString()}`, {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Ranking unavailable");
+        return (await response.json()) as Omit<NonNullable<typeof serverRank>, "key">;
+      })
+      .then((payload) => {
+        if (!controller.signal.aborted) setServerRank({ ...payload, key: rankKey });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setServerRank(null);
+      });
+    return () => controller.abort();
+  }, [anchor, rankKey, cityId, stay]);
+
+  useEffect(() => {
     if (!selectedCameraId) {
       setSnapshotOpen(false);
       setSnapshotUrl((prev) => {
@@ -1313,7 +1377,7 @@ export function ParkingApp() {
 
   const freshnessLabel = snapshotAgeLabel(fetchedAt, nowTick, cacheAge);
   const detailOpen = Boolean(selectedCamera || selectedGarage);
-  const recsVisible = Boolean(recsOpen && recommendations && !detailOpen && !garageDrawer && !parkDraft);
+  const recsVisible = Boolean(recsOpen && anchor && !detailOpen && !garageDrawer && !parkDraft);
 
   return (
     <>
@@ -2168,30 +2232,42 @@ export function ParkingApp() {
         </>
       ) : null}
 
-      {recsVisible && recommendations && anchor ? (
+      {recsVisible && anchor ? (
         <section className="drawer recs-sheet" aria-label={recsHeading?.title ?? "Nearby parking recommendations"}>
           <div className="sheet-handle" />
           <div className="drawer-body">
             <div className="drawer-head">
               <div>
                 <h2>{recsHeading?.title ?? "Nearby parking"}</h2>
-                <p className="meta">Near {anchor.name}. Ranked for your arrival and stay.</p>
+                {recommendations &&
+                !city.beta &&
+                recommendations.verifiedBlocks.length === 0 &&
+                recommendations.blocks.length > 0 ? null : (
+                  <p className="meta">Near {anchor.name}. Ranked for your arrival and stay.</p>
+                )}
                 {recsHeading?.note ? <p className="disclaimer">{recsHeading.note}</p> : null}
               </div>
               <button className="close-btn" type="button" onClick={() => setRecsOpen(false)} aria-label="Close recommendations">
                 ×
               </button>
             </div>
-            <p className="event-note">{EVENT_NOTE}</p>
+            {recommendations &&
+            !city.beta &&
+            recommendations.verifiedBlocks.length === 0 &&
+            (recommendations.blocks.length > 0 || serverRank?.rulesUnavailable) ? null : (
+              <p className="event-note">{EVENT_NOTE}</p>
+            )}
             {city.beta ? <p className="disclaimer">{SEATTLE_PAYMENT_NOTE}</p> : null}
-            {!curb && !curbError ? (
+            {!recommendations ? (
               <p className="disclaimer">Loading curb rules and occupancy…</p>
             ) : null}
-            {(curb || curbError) && recommendations.emptyReason && recommendations.emptyReason !== recsHeading?.note ? (
+            {recommendations?.emptyReason && recommendations.emptyReason !== recsHeading?.note ? (
               <p className="disclaimer">{recommendations.emptyReason}</p>
             ) : null}
-            {recommendations.backup &&
-            garageAlternativeIsStronger({
+            {recommendations?.backup &&
+            (serverRank?.rulesUnavailable ||
+              (recommendations.verifiedBlocks.length === 0 && recommendations.blocks.length > 0) ||
+              garageAlternativeIsStronger({
               streetMeters: recommendations.blocks.map((block) => block.meters),
               streetVerified: recommendations.blocks.map((block) => block.verifiedFit),
               garageMeters: recommendations.backupMeters,
@@ -2201,9 +2277,11 @@ export function ParkingApp() {
                 new Date(arrivalDate(stay, new Date(nowTick), city.timezone).getTime() + stayDurationMinutes(stay, new Date(nowTick), city.timezone) * 60000),
                 city.timezone,
               ).coversVisit,
-            }) ? (
+            })) ? (
               <article className="rec-card backup promoted">
-                <div className="rank-label">Closer garage alternative</div>
+                <div className="rank-label">
+                  {recommendations.verifiedBlocks.length === 0 ? "Backup garage" : "Closer garage alternative"}
+                </div>
                 <h3>{recommendations.backup.name}</h3>
                 <p className="meta">
                   {walkOrStraightLine(
@@ -2235,7 +2313,7 @@ export function ParkingApp() {
                 </div>
               </article>
             ) : null}
-            {(curb || curbError ? recommendations.blocks : []).map((block) => {
+            {(recommendations?.blocks ?? []).map((block) => {
               const pay = city.features.parkAtx
                 ? curbPayInfo({
                     cameraId: block.camera.id,
@@ -2339,7 +2417,25 @@ export function ParkingApp() {
               </article>
               );
             })}
-            {recommendations.backup ? (
+            {recommendations?.backup &&
+            !(
+              serverRank?.rulesUnavailable ||
+              (recommendations.verifiedBlocks.length === 0 && recommendations.blocks.length > 0) ||
+              garageAlternativeIsStronger({
+                streetMeters: recommendations.blocks.map((block) => block.meters),
+                streetVerified: recommendations.blocks.map((block) => block.verifiedFit),
+                garageMeters: recommendations.backupMeters,
+                garageCoversVisit: garageVisitFit(
+                  recommendations.backup,
+                  arrivalDate(stay, new Date(nowTick), city.timezone),
+                  new Date(
+                    arrivalDate(stay, new Date(nowTick), city.timezone).getTime() +
+                      stayDurationMinutes(stay, new Date(nowTick), city.timezone) * 60000,
+                  ),
+                  city.timezone,
+                ).coversVisit,
+              })
+            ) ? (
               <article className="rec-card backup">
                 <div className="rank-label">Backup</div>
                 <h3>{recommendations.backupTitle ?? "Backup garage"}</h3>

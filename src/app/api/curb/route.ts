@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
   const payload = cityId === "seattle" ? await getSeattleCurbData() : await getCurbData();
   return Response.json(payload, {
     headers: {
-      "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
+      "Cache-Control":
+        payload.source === "fallback" ? "no-store" : "public, max-age=60, stale-while-revalidate=300",
       "X-Curb-Source": payload.source,
       "X-Fetched-At": payload.fetchedAt,
       "X-Cache-Age": String(payload.cacheAgeSec),

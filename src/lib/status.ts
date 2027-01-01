@@ -1,5 +1,6 @@
 import { expectedDemand, type DemandLevel } from "@/lib/demand";
 import { zonedClock } from "@/lib/chicago-time";
+import { HOLIDAY_DEMAND_DETAIL, isAustinMeterHoliday, isSeattleParkingHoliday } from "@/lib/holidays";
 import type { StayChoice, StayVerdict } from "@/lib/stay";
 import { stayDurationMinutes } from "@/lib/stay";
 
@@ -39,12 +40,26 @@ export function demandStatus(options: {
   const now = options.now ?? new Date();
   const clock = zonedClock(options.city.timezone, now);
   if (!options.city.austinStayRules) {
+    const holiday = isSeattleParkingHoliday(now, options.city.timezone);
     return {
       label: "Unverified",
-      detail: "Seattle demand is not estimated from a local model. SDOT paid occupancy is a separate published snapshot, not a live curb count.",
+      detail: holiday
+        ? `${HOLIDAY_DEMAND_DETAIL}. Seattle demand is not estimated from a local model. SDOT paid occupancy is a separate published snapshot, not a live curb count.`
+        : "Seattle demand is not estimated from a local model. SDOT paid occupancy is a separate published snapshot, not a live curb count.",
       disclaimer:
         "Do not treat camera visibility, a clear snapshot, or paid occupancy as guaranteed open spaces. Check posted signs.",
       confidence: "unverified",
+      clockLabel: clock.label,
+    };
+  }
+
+  if (isAustinMeterHoliday(now, options.city.timezone)) {
+    return {
+      label: "Low",
+      detail: HOLIDAY_DEMAND_DETAIL,
+      disclaimer:
+        "Expected demand is an estimate from Austin day and time patterns and nearby curb type. It is not live computer vision.",
+      confidence: "estimate",
       clockLabel: clock.label,
     };
   }
@@ -69,6 +84,7 @@ export function recommendationHeading(options: {
   seattleBeta: boolean;
   verifiedCount: number;
   candidateCount: number;
+  backupMapped?: boolean;
 }): { title: string; note: string | null } {
   if (options.seattleBeta) {
     return {
@@ -87,7 +103,9 @@ export function recommendationHeading(options: {
   if (options.candidateCount > 0) {
     return {
       title: "No verified blocks fit this stay",
-      note: "Nearby unverified candidates are listed below. Check posted signs. A backup garage is offered when one is mapped.",
+      note: options.backupMapped
+        ? "Start with the backup garage; nearby blocks are unverified for this stay, so check posted signs."
+        : "Nearby blocks are unverified for this stay, so check posted signs.",
     };
   }
   return {

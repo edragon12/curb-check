@@ -1,4 +1,5 @@
 import { categorizeCurb, type CurbZone } from "@/lib/curb";
+import { isAustinMeterHoliday } from "@/lib/holidays";
 import { zonedClock } from "@/lib/chicago-time";
 import { haversineMeters, polylineMidpoint } from "@/lib/geo";
 import { auditOf } from "@/data/audit";
@@ -222,21 +223,8 @@ function weekdayResolvable(windows: DayWindow[], weekdayIndex: number): boolean 
   return weekdayIndex === 0 && [1, 2, 3, 4, 5, 6].every((day) => covered.has(day));
 }
 
-function nthWeekday(year: number, monthIndex: number, weekday: number, n: number): number {
-  const first = new Date(Date.UTC(year, monthIndex, 1)).getUTCDay();
-  const offset = (weekday - first + 7) % 7;
-  return 1 + offset + (n - 1) * 7;
-}
-
 function isCityMeterHoliday(date: Date, timeZone = DEFAULT_TIME_ZONE): boolean {
-  if (timeZone !== "America/Chicago") return false;
-  const clock = cityClock(date, timeZone);
-  const [year, month, day] = clock.isoDate.split("-").map(Number);
-  if (!year || !month || !day) return false;
-  if ((month === 1 && day === 1) || (month === 7 && day === 4) || (month === 12 && day === 25)) return true;
-  if (month === 9 && clock.weekdayIndex === 1 && day === nthWeekday(year, 8, 1, 1)) return true;
-  if (month === 11 && clock.weekdayIndex === 4 && day === nthWeekday(year, 10, 4, 4)) return true;
-  return false;
+  return isAustinMeterHoliday(date, timeZone);
 }
 
 function inWindows(windows: DayWindow[], weekdayIndex: number, minutes: number): boolean {
