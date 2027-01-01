@@ -8,6 +8,7 @@ import {
   sanitizeVisitorId,
 } from "@/lib/usage";
 import { coarseVisitSource } from "@/lib/usage-source";
+import { isOwnerFlag } from "@/lib/owner-mode";
 import { recordUsageEvent } from "@/lib/usage-store";
 
 export const runtime = "nodejs";
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
     ref?: unknown;
     via?: unknown;
     isTest?: unknown;
+    owner?: unknown;
   };
 
   if (!isUsageEventType(input.type)) {
@@ -97,6 +99,7 @@ export async function POST(request: NextRequest) {
             })
           : null,
       isTest: input.isTest === true,
+      owner: isOwnerFlag(input.owner),
     });
   } catch {
     return Response.json({ error: "Could not record event" }, { status: 503, headers: NO_STORE });

@@ -100,6 +100,7 @@ export type UsageStats = {
   topSources: Array<{ source: string; count: number }>;
   topSourcesToday: Array<{ source: string; count: number }>;
   topSourcesLast7Days: Array<{ source: string; count: number }>;
+  ownerExcluded: UsageStats["totals"];
 };
 
 const BOT_UA =
@@ -361,6 +362,21 @@ export function rollupUsageStats(input: {
     topSources,
     topSourcesToday,
     topSourcesLast7Days,
+    ownerExcluded: {
+      pageViews: 0,
+      uniqueVisitors: 0,
+      searches: 0,
+      cameraOpens: 0,
+      checkIns: 0,
+      parked: 0,
+      feedback: 0,
+      feedbackMatched: 0,
+      feedbackTighter: 0,
+      feedbackWrong: 0,
+      writtenFeedback: 0,
+      cameraViewUp: 0,
+      cameraViewDown: 0,
+    },
   };
 }
 

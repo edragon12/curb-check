@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { isKnownCameraId, isKnownVisitorGarageId } from "@/cities";
 import { GARAGES } from "@/data/garages";
 import { sanitizeBlockLabel, sanitizeCurbSide } from "@/lib/reports";
+import { isOwnerFlag } from "@/lib/owner-mode";
 import { recordOutcome } from "@/lib/reports-store";
 
 export const runtime = "nodejs";
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
     garageId?: unknown;
     curbSide?: unknown;
     blockLabel?: unknown;
+    owner?: unknown;
   };
   const kind = input.kind === "parked" || input.kind === "feedback" ? input.kind : null;
   if (!kind) {
@@ -58,6 +60,7 @@ export async function POST(request: NextRequest) {
     blockLabel: sanitizeBlockLabel(input.blockLabel),
     kind,
     status,
+    owner: isOwnerFlag(input.owner),
   });
 
   return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

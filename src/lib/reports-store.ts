@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { sql, withTransaction } from "@/lib/db";
+import { ensureOwnerColumns } from "@/lib/owner-schema";
 import { chicagoClock } from "@/lib/chicago-time";
 import { curbSideCode } from "@/lib/curb-side";
 import { sanitizeClientId } from "@/lib/reports";
@@ -110,13 +111,15 @@ async function recordHistory(
     blockLabel: string;
     kind: string;
     status: string;
+    owner?: boolean;
   },
 ) {
+  await ensureOwnerColumns();
   const clock = chicagoClock();
   await query(
     `insert into parking_history
-      (id, camera_id, garage_id, curb_side, block_label, weekday, hour_bucket, kind, status, created_at, is_test)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), false)`,
+      (id, camera_id, garage_id, curb_side, block_label, weekday, hour_bucket, kind, status, created_at, is_test, owner)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), false, $10)`,
     [
       `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       input.cameraId ?? null,
@@ -127,6 +130,7 @@ async function recordHistory(
       clock.hour,
       input.kind,
       input.status,
+      input.owner === true,
     ],
   );
 }
@@ -148,6 +152,7 @@ export async function upsertReport(input: {
   clientKey: string;
   curbSide: string;
   blockLabel: string;
+  owner?: boolean;
 }): Promise<{ summary: CameraReportSummary; updated: boolean }> {
   return withTransaction(async (query) => {
     const curbSide = input.curbSide || "unknown";
@@ -202,6 +207,7 @@ export async function upsertReport(input: {
       blockLabel: input.blockLabel,
       kind: "report",
       status: input.status,
+      owner: input.owner === true,
     });
 
     const reports = (await activeReports(query)).filter(
@@ -222,6 +228,7 @@ export async function recordOutcome(input: {
   blockLabel: string;
   kind: "parked" | "feedback";
   status: string;
+  owner?: boolean;
 }) {
   await recordHistory(sql, input);
 }

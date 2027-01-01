@@ -37,6 +37,7 @@ import { FeedbackDialog } from "@/components/feedback-dialog";
 import { ParkAtxCodeChip } from "@/components/park-atx-code";
 import { formatAge, formatFetchedAt } from "@/lib/chicago-time";
 import { trackCameraOpen, trackPageView, trackSearch } from "@/lib/track";
+import { applyOwnerModeFromUrl, clearOwnerMode, readOwnerMode } from "@/lib/owner-mode";
 import {
   REPORT_NOTE_MAX,
   formatCheckInLine,
@@ -230,6 +231,7 @@ export function ParkingApp() {
     typeof window === "undefined" ? "curb" : getCity(cityFromSearch(window.location.search)).defaultFilter,
   );
   const [query, setQuery] = useState("");
+  const [ownerMode, setOwnerMode] = useState(false);
   const [compactSearch, setCompactSearch] = useState(false);
   const [showCurbs, setShowCurbs] = useState(() =>
     typeof window !== "undefined" && cityFromSearch(window.location.search) === "seattle",
@@ -684,6 +686,7 @@ export function ParkingApp() {
   }, []);
 
   useEffect(() => {
+    setOwnerMode(applyOwnerModeFromUrl());
     trackPageView();
   }, []);
 
@@ -879,6 +882,7 @@ export function ParkingApp() {
           curbSide,
           blockLabel: camera ? curbReportLabel(cameraId, camera.name) : "",
           clientId: reportClientId(),
+          owner: readOwnerMode(),
         }),
       });
       const payload = (await response.json()) as { camera?: CameraReportSummary; error?: string };
@@ -922,6 +926,7 @@ export function ParkingApp() {
           vote,
           visitorId: visitor,
           isTest: window.navigator.webdriver === true,
+          owner: readOwnerMode(),
         }),
       });
     } catch {
@@ -941,6 +946,7 @@ export function ParkingApp() {
           garageId: spot.kind === "garage" ? spot.id : undefined,
           curbSide: spot.kind === "camera" ? reportSide || curbSideCode(spot.id) : "",
           blockLabel: spot.label,
+          owner: readOwnerMode(),
         }),
       });
     } catch {
@@ -2708,6 +2714,21 @@ export function ParkingApp() {
                 </p>
               </>
             )}
+            {ownerMode ? (
+              <p className="owner-mode-note">
+                Owner mode: your visits aren&apos;t counted.{" "}
+                <button
+                  className="owner-mode-off"
+                  type="button"
+                  onClick={() => {
+                    clearOwnerMode();
+                    setOwnerMode(false);
+                  }}
+                >
+                  Turn off
+                </button>
+              </p>
+            ) : null}
             <p className="attribution">{city.attribution}</p>
             {curbError ? <p>{curbError}</p> : null}
           </div>

@@ -60,7 +60,7 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
 No API keys are required. If `DATABASE_URL` is unset, the app uses a local PGlite database in `.pglite/`. Copy [`.env.example`](.env.example) only if you want to point a local run at Postgres.
 
-Grok Build and Vercel both need Postgres in production. Set `DATABASE_URL`, and on Neon also set `DATABASE_URL_UNPOOLED` for migrations. `npm run build` runs `next build` and then applies `migrations/001` through `migrations/007` idempotently. Set `APP_ORIGIN` or `NEXT_PUBLIC_APP_ORIGIN` when the public host is not the platform default.
+Grok Build and Vercel both need Postgres in production. Set `DATABASE_URL`, and on Neon also set `DATABASE_URL_UNPOOLED` for migrations. `npm run build` runs `next build` and then applies `migrations/001` through `migrations/008` idempotently. Set `APP_ORIGIN` or `NEXT_PUBLIC_APP_ORIGIN` when the public host is not the platform default.
 
 ```bash
 npm test
@@ -76,7 +76,8 @@ Useful routes:
 - `/api/curb` — parking zones and spaces for downtown Austin, South Congress, and West 6th
 - `/api/curb?city=seattle` — SDOT paid curb spaces and paid-occupancy snapshots for core Seattle neighborhoods
 - `/api/history?cameraId=564` — aggregate check-in, parked, and accuracy history
-- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins, with Austin and Seattle `byCity` totals, a `city` field on each camera, recent written feedback without contact details, curb-view ratings, and coarse page-view sources (`topSources`, `topSourcesToday`, `topSourcesLast7Days`)
+- `/api/stats` — anonymous daily visitors, searches, camera opens, and check-ins, with Austin and Seattle `byCity` totals, a `city` field on each camera, recent written feedback without contact details, curb-view ratings, and coarse page-view sources (`topSources`, `topSourcesToday`, `topSourcesLast7Days`). Public totals exclude events marked `owner: true`. `ownerExcluded` repeats the `totals` shape for those owner events.
+- `/api/events`, `/api/reports`, `/api/feedback`, `/api/camera-view`, and `/api/written-feedback` accept optional boolean `owner`. `owner: true` stores the event and keeps it out of public stats. The iOS app can send the same field. On the web, `?owner=on` sets `localStorage.cc_owner=1` and `?owner=off` clears it.
 - `/api/written-feedback` — no-login written product feedback
 - `/api/camera-view` — no-login 👍 / 👎 curb-view rating for one camera
 - `/api/mcp` — public read-only Streamable HTTP MCP endpoint

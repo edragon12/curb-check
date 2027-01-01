@@ -13,6 +13,7 @@ import {
   insertWrittenFeedback,
   writtenFeedbackRateLimited,
 } from "@/lib/product-feedback-store";
+import { isOwnerFlag } from "@/lib/owner-mode";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
     visitorId?: unknown;
     website?: unknown;
     isTest?: unknown;
+    owner?: unknown;
   };
 
   if (honeypotFilled(input.website)) {
@@ -95,6 +97,7 @@ export async function POST(request: NextRequest) {
       contact: sanitizeFeedbackContact(input.contact),
       clientKey,
       isTest: input.isTest === true,
+      owner: isOwnerFlag(input.owner),
     });
     return Response.json({ ok: true, id: saved.id, createdAt: saved.createdAt }, { headers: NO_STORE });
   } catch {

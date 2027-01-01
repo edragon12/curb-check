@@ -2457,6 +2457,22 @@ h3 {
   color: var(--copper-deep);
 }
 
+.owner-mode-note {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.owner-mode-off {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--copper-deep);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (max-width: 899px) {
   .map-topbar {
     position: relative;

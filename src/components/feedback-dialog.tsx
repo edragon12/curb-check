@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { CityId } from "@/cities";
+import { readOwnerMode } from "@/lib/owner-mode";
 import {
   WRITTEN_FEEDBACK_CATEGORIES,
   WRITTEN_FEEDBACK_MESSAGE_MAX,
@@ -81,6 +82,7 @@ export function FeedbackDialog({
           visitorId: visitorId(),
           website,
           isTest: isTestTraffic(),
+          owner: readOwnerMode(),
         }),
       });
       const payload = (await response.json().catch(() => null)) as { error?: string } | null;
