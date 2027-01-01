@@ -147,6 +147,14 @@ async function loadLive(): Promise<CacheEntry> {
   const [geometryResult, occupancyResult] = await Promise.allSettled([fetchCurbSpaces(), loadOccupancy()]);
   const curbSpaces = geometryResult.status === "fulfilled" ? geometryResult.value : [];
   const occupancy = occupancyResult.status === "fulfilled" ? occupancyResult.value : [];
+  const occupancyError =
+    occupancyResult.status === "rejected"
+      ? occupancyResult.reason instanceof Error
+        ? occupancyResult.reason.message
+        : "occupancy request failed"
+      : occupancy.length
+        ? null
+        : "occupancy feed returned no core block faces";
   if (!curbSpaces.length && !occupancy.length) {
     const geometryError = geometryResult.status === "rejected" ? geometryResult.reason : null;
     const occupancyError = occupancyResult.status === "rejected" ? occupancyResult.reason : null;
@@ -190,7 +198,7 @@ async function loadLive(): Promise<CacheEntry> {
       newestObservedAt: newest,
       message: newest
         ? `SDOT paid occupancy is a published snapshot, newest block stamp ${newest} PT. It is not a real-time curb count. Seattle curb views are not street-verified.`
-        : "Seattle curb geometry loaded. Paid occupancy is unavailable, so occupancy is unknown.",
+        : `Seattle curb geometry loaded. Paid occupancy is unavailable (${occupancyError ?? "unknown"}), so occupancy is unknown.`,
       paymentNote: SEATTLE_PAYMENT_NOTE,
       health: occupancySourceSnapshot(zones, {
         fetchedAt: fetchedIso,
