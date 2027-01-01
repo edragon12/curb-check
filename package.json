@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --tsconfig tsconfig.json scripts/trust-checks.ts && tsx --tsconfig tsconfig.json scripts/migrate-guard-checks.ts"
+    "test": "tsx --tsconfig tsconfig.json scripts/trust-checks.ts && tsx --tsconfig tsconfig.json scripts/migrate-guard-checks.ts",
+    "test:map-fit": "node scripts/map-fit-check.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
@@ -30,6 +31,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.9",
+    "playwright": "^1.66.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.16",
     "typescript": "^5"
