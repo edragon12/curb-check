@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { isKnownCameraId } from "@/cities";
 import { isCameraViewVote } from "@/lib/product-feedback";
 import { upsertCameraViewVote } from "@/lib/product-feedback-store";
+import { isOwnerFlag } from "@/lib/owner-mode";
 import { clientKeyFromRequest } from "@/lib/reports-store";
 
 export const runtime = "nodejs";
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
     vote?: unknown;
     visitorId?: unknown;
     isTest?: unknown;
+    owner?: unknown;
   };
 
   const cameraId = typeof input.cameraId === "string" && isKnownCameraId(input.cameraId) ? input.cameraId : null;
@@ -55,6 +57,7 @@ export async function POST(request: NextRequest) {
         realIp: request.headers.get("x-real-ip"),
       }),
       isTest: input.isTest === true,
+      owner: isOwnerFlag(input.owner),
     });
     return Response.json(
       { ok: true, id: saved.id, createdAt: saved.createdAt, vote: saved.vote, recorded: saved.updated },

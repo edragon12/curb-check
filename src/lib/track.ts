@@ -1,3 +1,5 @@
+import { readOwnerMode } from "@/lib/owner-mode";
+
 const VISITOR_KEY = "curb-check.visitor-id";
 
 function visitorId(): string {
@@ -35,6 +37,7 @@ function sendEvent(payload: Record<string, unknown>) {
       ...payload,
       visitorId: visitorId(),
       isTest: isTestTraffic(),
+      owner: readOwnerMode(),
     });
     if (typeof navigator.sendBeacon === "function") {
       const blob = new Blob([body], { type: "application/json" });

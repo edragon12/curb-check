@@ -3,6 +3,7 @@ import { parseCameraId } from "@/lib/snapshot-cache";
 import { isReportStatus, sanitizeBlockLabel, sanitizeCurbSide, sanitizeNote } from "@/lib/reports";
 import { curbReportLabel, curbSideCode } from "@/lib/curb-side";
 import { getCity, cameraCityId } from "@/cities";
+import { isOwnerFlag } from "@/lib/owner-mode";
 import { clientKeyFromRequest, listReports, upsertReport } from "@/lib/reports-store";
 
 export const runtime = "nodejs";
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
     clientId?: unknown;
     curbSide?: unknown;
     blockLabel?: unknown;
+    owner?: unknown;
   };
   const cameraId = parseCameraId(String(input.cameraId ?? ""));
   if (!cameraId) {
@@ -70,6 +72,7 @@ export async function POST(request: NextRequest) {
       forwardedFor: request.headers.get("x-forwarded-for"),
       realIp: request.headers.get("x-real-ip"),
     }),
+    owner: isOwnerFlag(input.owner),
   });
 
   return Response.json(

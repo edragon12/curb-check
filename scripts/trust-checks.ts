@@ -95,6 +95,7 @@ import { POST as postCameraView } from "../src/app/api/camera-view/route";
 import { GET as getStats } from "../src/app/api/stats/route";
 import { clientKeyFromRequest, hashVisitorIp } from "../src/lib/reports-store";
 import { POST as postUsageEvent } from "../src/app/api/events/route";
+import { POST as postReport } from "../src/app/api/reports/route";
 import { hashVisitorId } from "../src/lib/usage-store";
 import { oldHostRedirectUrl } from "../src/lib/old-host-redirect";
 import { coarseVisitSource, sanitizeReferrerHost, sanitizeSourceTag } from "../src/lib/usage-source";
@@ -1702,6 +1703,7 @@ check("public origin and database guard stay correct for Grok Build and Vercel",
     "005_usage_city.sql",
     "006_product_feedback.sql",
     "007_usage_source.sql",
+    "008_usage_owner.sql",
   ];
   for (const file of migrations) {
     assert.equal(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8").length > 0, true, file);
@@ -2151,6 +2153,87 @@ await checkAsync("camera view ratings store a hashed IP when no visitor id is se
     assert.equal(rows[0]?.client_key.includes(ip), false);
   } finally {
     await sql("delete from camera_view_votes where client_key = $1 or client_key = $2", [clientKey, `ip:${ip}`]);
+  }
+});
+
+await checkAsync("owner events stay stored and are excluded from public usage stats", async () => {
+  const visitorId = `testown${Date.now().toString(36)}`;
+  const hashed = hashVisitorId(visitorId);
+  const clientKey = `c:${visitorId}`;
+  try {
+    const before = (await (await getStats(statsRequest())).json()) as {
+      totals: { pageViews: number; checkIns: number; writtenFeedback: number; cameraViewUp: number };
+      ownerExcluded: { pageViews: number; checkIns: number; writtenFeedback: number; cameraViewUp: number };
+    };
+    assert.equal(typeof before.ownerExcluded.pageViews, "number");
+
+    const pageView = await postUsageEvent(
+      new NextRequest("http://127.0.0.1/api/events", {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0" },
+        body: JSON.stringify({ type: "page_view", visitorId, owner: true }),
+      }),
+    );
+    assert.equal(pageView.status, 200);
+    const stored = await sql<{ owner: boolean }>("select owner from usage_events where visitor_id = $1", [hashed]);
+    assert.equal(stored[0]?.owner, true);
+
+    const report = await postReport(
+      jsonRequest("http://127.0.0.1/api/reports", {
+        cameraId: "564",
+        status: "open",
+        clientId: visitorId,
+        owner: true,
+      }),
+    );
+    assert.equal(report.status === 200 || report.status === 201, true);
+
+    const written = await postWrittenFeedback(
+      jsonRequest("http://127.0.0.1/api/written-feedback", {
+        city: "austin",
+        message: "Owner note should stay out of public stats",
+        visitorId,
+        owner: true,
+      }),
+    );
+    assert.equal(written.status, 200);
+
+    const vote = await postCameraView(
+      jsonRequest("http://127.0.0.1/api/camera-view", {
+        cameraId: "6",
+        vote: "up",
+        visitorId,
+        owner: true,
+      }),
+    );
+    assert.equal(vote.status, 200);
+
+    const after = (await (await getStats(statsRequest())).json()) as typeof before & {
+      writtenFeedback: Array<{ message: string }>;
+    };
+    assert.equal(after.totals.pageViews, before.totals.pageViews);
+    assert.equal(after.totals.checkIns, before.totals.checkIns);
+    assert.equal(after.totals.writtenFeedback, before.totals.writtenFeedback);
+    assert.equal(after.totals.cameraViewUp, before.totals.cameraViewUp);
+    assert.equal(after.ownerExcluded.pageViews, before.ownerExcluded.pageViews + 1);
+    assert.equal(after.ownerExcluded.checkIns, before.ownerExcluded.checkIns + 1);
+    assert.equal(after.ownerExcluded.writtenFeedback, before.ownerExcluded.writtenFeedback + 1);
+    assert.equal(after.ownerExcluded.cameraViewUp, before.ownerExcluded.cameraViewUp + 1);
+    assert.equal(
+      after.writtenFeedback.some((item) => item.message === "Owner note should stay out of public stats"),
+      false,
+    );
+    const kept = await sql<{ count: string | number }>(
+      "select count(*)::int as count from usage_events where visitor_id = $1",
+      [hashed],
+    );
+    assert.equal(Number(kept[0]?.count) || 0, 1);
+  } finally {
+    await sql("delete from usage_events where visitor_id = $1", [hashed]);
+    await sql("delete from parking_history where camera_id = $1 and owner = true and kind = $2", ["564", "report"]);
+    await sql("delete from driver_reports where client_key = $1", [clientKey]);
+    await sql("delete from written_feedback where client_key = $1", [clientKey]);
+    await sql("delete from camera_view_votes where client_key = $1", [clientKey]);
   }
 });
 

@@ -22,6 +22,8 @@ Curb Check is a read-only street-parking helper for Austin and Seattle Beta. Cal
 3. `get_camera_status` — one camera's snapshot URL, curb-view notes, nearby rules or occupancy, and non-test check-in history.
 4. `get_parking_rules` — city-level and area rules, meter hours, Park ATX codes, or SDOT paid-parking notes.
 
+Usage writes on `/api/events`, `/api/reports`, `/api/feedback`, `/api/camera-view`, and `/api/written-feedback` accept optional boolean `owner`. Send `owner: true` to keep that event out of public `/api/stats` totals. MCP tools stay read-only and do not record visits.
+
 Default the city to Austin unless the user names Seattle or a Seattle place.
 
 ## How to answer
