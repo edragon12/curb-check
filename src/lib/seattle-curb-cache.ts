@@ -218,7 +218,8 @@ function fallbackPayload(message: string): CurbPayload {
 export async function getSeattleCurbData(): Promise<CurbPayload> {
   const cache = store();
   const now = Date.now();
-  if (cache.entry && now - cache.entry.fetchedAt < TTL_MS) {
+  const ttl = cache.entry?.payload.partial ? 30 * 1000 : TTL_MS;
+  if (cache.entry && now - cache.entry.fetchedAt < ttl) {
     return {
       ...cache.entry.payload,
       paymentNote: SEATTLE_PAYMENT_NOTE,
